@@ -100,6 +100,7 @@ HEADERS += \
     $$CORE/VideoPlayerImpl.h \
     $$CORE/YuvTexture.h \
     $$CORE/CameraImpl.h \
+    $$CORE/ScreenCaptureImpl.h \
     $$CORE/Group.h \
     $$CORE/BlendMode.h \
     $$CORE/Layer.h \
@@ -131,6 +132,7 @@ HEADERS += \
     TestFileVersion.h \
     TestVideo.h \
     TestCameraSource.h \
+    TestScreenCapture.h \
     TestMappingManager.h \
     TestProjectRoundTrip.h \
     TestProjectTypes.h \
@@ -218,6 +220,7 @@ SOURCES += \
     $$CORE/VideoPlayerImpl.cpp \
     $$CORE/YuvTexture.cpp \
     $$CORE/CameraImpl.cpp \
+    $$CORE/ScreenCaptureImpl.cpp \
     $$CORE/Group.cpp \
     $$CORE/BlendMode.cpp \
     $$CORE/Layer.cpp \
@@ -253,6 +256,7 @@ SOURCES += \
     TestFileVersion.cpp \
     TestVideo.cpp \
     TestCameraSource.cpp \
+    TestScreenCapture.cpp \
     TestMappingManager.cpp \
     TestProjectRoundTrip.cpp \
     TestProjectTypes.cpp \

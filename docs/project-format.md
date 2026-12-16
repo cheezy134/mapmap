@@ -47,7 +47,7 @@ The current development reader accepts earlier setting names such as `sourceId` 
 
 Interpret a relative image or video path from the directory containing the project. Resolve it before opening the media. Prefer that file even if the working directory contains another file with the same name. If a legacy path exists only in the working directory, use it as a fallback and write an unambiguous path on the next save.
 
-Use a relative path for a newly added file inside the project directory. Keep an external absolute path usable. Preserve the target of an existing relative reference, including one containing `..`, when using Save As in another directory. If the user cancels locating a missing file, keep the reference so that putting the media back restores the project. Camera device IDs are opaque strings.
+Use a relative path for a newly added file inside the project directory. Keep an external absolute path usable. Preserve the target of an existing relative reference, including one containing `..`, when using Save As in another directory. If the user cancels locating a missing file, keep the reference so that putting the media back restores the project. Camera device IDs are opaque strings. The `uri` of a screen capture names what it shows: `screen:<name>`, a monitor by the name the system gives it, or `window:<title>`, the window of that title, else the first whose title contains it, case ignored (`window:PowerPoint Slide Show` shows whichever slide show is running). A screen or window that is not open is kept, and captured once it opens.
 
 Test opening a project from another working directory, moving the project and its media together, and saving a copy to another directory. Check the resulting media target as well as the path written in JSON.
 
@@ -80,6 +80,7 @@ A type names what an element is, not how the code builds it: the Checker generat
 | `mapmap:image` | `Image` |
 | `mapmap:video` | `Video` |
 | `mapmap:camera` | `Camera`, and `Video` with the identifier of a camera as `uri` |
+| `mapmap:screen-capture` | none: the capture of a screen or a window is new in this version |
 | `mapmap:syphon` | `Syphon` |
 | `mapmap.shaders:checker.fs` | `CheckerGenerator` |
 | `mapmap.shaders:grid.fs` | `GridGenerator` |

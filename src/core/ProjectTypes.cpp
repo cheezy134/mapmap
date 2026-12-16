@@ -31,6 +31,7 @@ const QString ProjectTypes::COLOR_GENERATOR = QStringLiteral("mapmap:color-gener
 const QString ProjectTypes::IMAGE           = QStringLiteral("mapmap:image");
 const QString ProjectTypes::VIDEO           = QStringLiteral("mapmap:video");
 const QString ProjectTypes::CAMERA          = QStringLiteral("mapmap:camera");
+const QString ProjectTypes::SCREEN_CAPTURE  = QStringLiteral("mapmap:screen-capture");
 const QString ProjectTypes::SYPHON          = QStringLiteral("mapmap:syphon");
 const QString ProjectTypes::TEXTURE_LAYER   = QStringLiteral("mapmap:texture-layer");
 const QString ProjectTypes::GROUP           = QStringLiteral("mapmap:group");

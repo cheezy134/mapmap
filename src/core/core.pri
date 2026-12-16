@@ -4,6 +4,7 @@ include(../src.pri)
 HEADERS += $$PWD/BlendMode.h \
     $$PWD/Commands.h \
     $$PWD/CameraImpl.h \
+    $$PWD/ScreenCaptureImpl.h \
     $$PWD/Effect.h \
     $$PWD/EffectRenderer.h \
     $$PWD/EffectTypes.h \
@@ -53,6 +54,7 @@ HEADERS += $$PWD/BlendMode.h \
 
 SOURCES += $$PWD/Commands.cpp \
     $$PWD/CameraImpl.cpp \
+    $$PWD/ScreenCaptureImpl.cpp \
     $$PWD/Effect.cpp \
     $$PWD/EffectRenderer.cpp \
     $$PWD/EffectTypes.cpp \
