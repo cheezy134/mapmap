@@ -24,6 +24,7 @@ HEADERS += $$PWD/BlendMode.h \
     $$PWD/Layer.h \
     $$PWD/Link.h \
     $$PWD/MappingManager.h \
+    $$PWD/PictureAdjustment.h \
     $$PWD/Maths.h \
     $$PWD/MidiMessage.h \
     $$PWD/MetaObjectRegistry.h \
@@ -75,6 +76,7 @@ SOURCES += $$PWD/Commands.cpp \
     $$PWD/MoveLayerCommand.cpp \
     $$PWD/StackChangeCommand.cpp \
     $$PWD/MappingManager.cpp \
+    $$PWD/PictureAdjustment.cpp \
     $$PWD/MetaObjectRegistry.cpp \
     $$PWD/MidiMessage.cpp \
     $$PWD/MetaObjectRegistryBuiltins.cpp \

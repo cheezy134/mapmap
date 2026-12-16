@@ -106,6 +106,9 @@ public:
    */
   void applyHighPrecision();
 
+  /// Applies picture adjustments to the whole output (see CanvasWindow::setPictureAdjustment()).
+  void setPictureAdjustment(const PictureAdjustment& adjustment);
+
 private:
   void _drawClassicTestSignal(QPainter* painter);
   void _drawPALTestCard(QPainter *painter);

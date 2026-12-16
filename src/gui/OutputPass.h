@@ -20,6 +20,8 @@
 #ifndef OUTPUTPASS_H_
 #define OUTPUTPASS_H_
 
+#include "PictureAdjustment.h"
+
 #include <QOpenGLContext>
 #include <QSize>
 #include <memory>
@@ -38,8 +40,9 @@ namespace mmp {
  * a projector. The shader is the place of what acts on the whole output, pixel by pixel:
  * picture adjustments, edge blending, colour calibration.
  *
- * Needs desktop OpenGL 3.0, or images of floats; elsewhere, as on a Raspberry Pi, isSupported()
- * is false and the canvas is drawn straight into the window, as before.
+ * The image is of half floats when highPrecision is set and the graphics card can draw into
+ * them (see isSupported()); otherwise of 8 bits per channel, which still applies the picture
+ * adjustments.
  */
 class OutputPass
 {
@@ -52,6 +55,18 @@ public:
 
   /// Returns true if @a context can draw into images of half floats.
   static bool isSupported(QOpenGLContext* context);
+
+  /// Draws into an image of half floats where the card can, or of 8 bits per channel. On by default.
+  void setHighPrecision(bool highPrecision) { _highPrecision = highPrecision; }
+
+  /// Returns true if the last image was drawn into half floats.
+  bool drewInHighPrecision() const { return _image && _floats; }
+
+  /// Sets the picture adjustments applied to the whole image as it is copied to the window.
+  void setPictureAdjustment(const PictureAdjustment& adjustment) { _picture = adjustment; }
+
+  /// Returns the picture adjustments applied to the whole image.
+  const PictureAdjustment& pictureAdjustment() const { return _picture; }
 
   /**
    * Binds the image to draw the canvas into, of @a pixels, with @a samples per pixel to smooth
@@ -85,6 +100,11 @@ private:
   bool _failed = false;
   /// Samples per pixel of _multisampled.
   int _samples = 0;
+  /// True if the images are wanted in half floats (see setHighPrecision()).
+  bool _highPrecision = true;
+  /// True if the images are of half floats.
+  bool _floats = false;
+  PictureAdjustment _picture;
 };
 
 }

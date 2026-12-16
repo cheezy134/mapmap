@@ -148,6 +148,24 @@ void ProjectReader::parseProjectSettings(const QJsonObject& project)
     if (!setting->info().isStored() || !setting->setValue(project.value(node->id()).toVariant()))
       qWarning() << "Ignoring unreadable project setting" << node->id() << project.value(node->id());
   }
+
+  // The picture of the output: an object of the settings that differ from their default.
+  const QJsonValue picture = project.value(QLatin1String(PictureAdjustment::GROUP));
+  SettingGroup* group = _manager.outputPictureSettings();
+  if (picture.isUndefined() || !group)
+    return;
+  if (!picture.isObject())
+  {
+    qWarning() << "Ignoring unreadable picture of the output" << picture;
+    return;
+  }
+  const QJsonObject adjustments = picture.toObject();
+  for (auto it = adjustments.constBegin(); it != adjustments.constEnd(); ++it)
+  {
+    Setting* setting = group->find(it.key());
+    if (!setting || !setting->info().isStored() || !setting->setValue(it.value().toVariant()))
+      qWarning() << "Ignoring unreadable picture setting" << it.key() << it.value();
+  }
 }
 
 QString ProjectReader::errorString() const

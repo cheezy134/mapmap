@@ -27,6 +27,8 @@ private slots:
   void copiesColorsWithinOneStep_data();
   void keepsLevelsBetweenStepsOnAverage();
   void keepsLevelsBetweenStepsOnAverage_data();
+  void adjustsThePicture();
+  void adjustsThePicture_data();
 };
 
 #endif /* TEST_OUTPUT_PASS_H_ */

@@ -132,6 +132,26 @@ MappingManager::MappingManager()
                                         "to black of the image and of the sound at once.")))
       ->bind([this]() { return QVariant(_levelsLinked); },
              [this](const QVariant& value) { setLevelsLinked(value.toBool()); return true; });
+
+  // The picture of the whole output, as a projector adjusts it: a group of its own, written
+  // in project files under its id, only with the settings that differ from their default value.
+  PictureAdjustment::declareSettings(_settings->addGroup(QLatin1String(PictureAdjustment::GROUP)));
+}
+
+PictureAdjustment MappingManager::outputPicture() const
+{
+  return PictureAdjustment::fromSettings(outputPictureSettings());
+}
+
+void MappingManager::setOutputPicture(const PictureAdjustment& adjustment)
+{
+  adjustment.writeTo(outputPictureSettings());
+}
+
+SettingGroup* MappingManager::outputPictureSettings() const
+{
+  SettingNode* node = _settings->findNode(QLatin1String(PictureAdjustment::GROUP));
+  return node && node->kind() == SettingNode::GroupKind ? static_cast<SettingGroup*>(node) : nullptr;
 }
 
 void MappingManager::setVolume(double volume)
@@ -342,11 +362,17 @@ void MappingManager::resetSettings()
   for (SettingNode* node : _settings->children())
     if (node->kind() == SettingNode::SettingKind)
       static_cast<Setting*>(node)->reset();
+  if (SettingGroup* picture = outputPictureSettings())
+    for (SettingNode* node : picture->children())
+      if (node->kind() == SettingNode::SettingKind)
+        static_cast<Setting*>(node)->reset();
 }
 
 void MappingManager::settingValueChanged(const QString& path, const QVariant& value)
 {
   emit settingChanged(path, value);
+  if (path.startsWith(QLatin1String(PictureAdjustment::GROUP) + QLatin1Char('/')))
+    emit outputPictureChanged();
 }
 
 QMap<uid, Layer::ptr> MappingManager::getSourceLayers(const Source::ptr source) const

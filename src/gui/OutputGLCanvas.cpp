@@ -90,6 +90,12 @@ void OutputGLCanvas::applyHighPrecision()
           QSettings().value("outputHighPrecision", MM::DEFAULT_OUTPUT_HIGH_PRECISION).toBool());
 }
 
+void OutputGLCanvas::setPictureAdjustment(const PictureAdjustment& adjustment)
+{
+  if (canvasWindow())
+    canvasWindow()->setPictureAdjustment(adjustment);
+}
+
 void OutputGLCanvas::setOutputFrame(const QRectF& frame)
 {
   _outputFrame = frame;
