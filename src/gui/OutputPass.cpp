@@ -23,6 +23,7 @@
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions>
 #include <QOpenGLShaderProgram>
+#include <algorithm>
 #include <cmath>
 
 namespace mmp {
@@ -31,6 +32,9 @@ namespace {
 
 /// First version of desktop OpenGL whose framebuffers take images of floats.
 const int FLOAT_FRAMEBUFFER_MAJOR_VERSION = 3;
+
+/// The smallest gamma the shader divides by.
+const double MIN_GAMMA = 0.01;
 
 /// Bits of a channel of a window that does not say.
 const int DEFAULT_CHANNEL_BITS = 8;
@@ -49,31 +53,43 @@ const char* const VERTEX_SHADER =
   "  gl_Position = vec4(corner, 0.0, 1.0);\n"
   "}\n";
 
-// The dithering adds to each pixel a noise of a triangular distribution, from one step of the
-// window below to one step above, the same at every image: it turns the bands of a gradient into
-// a grain too fine to see, without moving.
+// The picture adjustments act on the colours as the window shows them, in the order of
+// PictureAdjustment. The dithering then adds to each pixel a noise of a triangular distribution,
+// from one step of the window below to one step above, the same at every image: it turns the
+// bands of a gradient into a grain too fine to see, without moving. Edge blending and
+// calibration will come before it.
 const char* const FRAGMENT_SHADER =
   "#version 120\n"
   "uniform sampler2D image;\n"
   "uniform float steps;\n"
+  "uniform float brightness;\n"
+  "uniform float contrast;\n"
+  "uniform float saturation;\n"
+  "uniform vec3 gains;\n"
+  "uniform float inverseGamma;\n"
   "varying vec2 position;\n"
+  "const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);\n"
   "float noise(vec2 pixel) {\n"
   "  return fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453);\n"
   "}\n"
   "void main() {\n"
-  "  vec4 color = texture2D(image, position);\n"
-  "  // Adjustments of the whole output come here: levels, edge blending, calibration.\n"
+  "  vec3 color = texture2D(image, position).rgb;\n"
+  "  color = (color - 0.5) * contrast + 0.5 + brightness;\n"
+  "  color = mix(vec3(dot(color, LUMA)), color, saturation);\n"
+  "  color = clamp(color * gains, 0.0, 1.0);\n"
+  "  color = pow(color, vec3(inverseGamma));\n"
   "  float dither = noise(gl_FragCoord.xy) + noise(gl_FragCoord.xy + vec2(0.5, 0.25)) - 1.0;\n"
-  "  color.rgb = clamp(color.rgb + dither / steps, 0.0, 1.0);\n"
-  "  gl_FragColor = vec4(color.rgb, 1.0);\n"
+  "  gl_FragColor = vec4(clamp(color + dither / steps, 0.0, 1.0), 1.0);\n"
   "}\n";
 
-/// Returns the format of the images of half floats, with @a samples per pixel.
-QOpenGLFramebufferObjectFormat floatFormat(int samples, bool depthAndStencil)
+/// Returns the format of the images, of half floats if @a floats, with @a samples per pixel.
+QOpenGLFramebufferObjectFormat imageFormat(bool floats, int samples, bool depthAndStencil)
 {
   QOpenGLFramebufferObjectFormat format;
   format.setSamples(samples);
-  format.setInternalTextureFormat(GL_RGBA16F);
+  // Otherwise the default of Qt: 8 bits per channel.
+  if (floats)
+    format.setInternalTextureFormat(GL_RGBA16F);
   format.setAttachment(depthAndStencil ? QOpenGLFramebufferObject::CombinedDepthStencil
                                        : QOpenGLFramebufferObject::NoAttachment);
   return format;
@@ -116,29 +132,29 @@ bool OutputPass::begin(const QSize& pixels, int samples)
   if (_failed || pixels.isEmpty())
     return false;
   QOpenGLContext* context = QOpenGLContext::currentContext();
-  if (!isSupported(context))
-  {
-    _failed = true;
+  if (!context)
     return false;
-  }
+  const bool floats = _highPrecision && isSupported(context);
   if (!_program && !_makeProgram())
   {
     _failed = true;
     return false;
   }
 
-  if (!_image || _image->size() != pixels || _samples != samples)
+  if (!_image || _image->size() != pixels || _samples != samples || _floats != floats)
   {
     _multisampled.reset();
     _image.reset();
     _samples = samples;
+    _floats = floats;
     if (samples > 0)
-      _multisampled = std::make_unique<QOpenGLFramebufferObject>(pixels, floatFormat(samples, true));
+      _multisampled = std::make_unique<QOpenGLFramebufferObject>(pixels, imageFormat(floats, samples, true));
     // Drawn into straight, without samples: needs what QPainter needs.
-    _image = std::make_unique<QOpenGLFramebufferObject>(pixels, floatFormat(0, samples == 0));
+    _image = std::make_unique<QOpenGLFramebufferObject>(pixels, imageFormat(floats, 0, samples == 0));
     if (!_image->isValid() || (_multisampled && !_multisampled->isValid()))
     {
-      qWarning() << "The output is drawn without images of floats: this graphics card cannot draw into them.";
+      qWarning() << "The output is drawn straight into its window: this graphics card cannot draw into"
+                 << (floats ? "images of floats." : "images.");
       _multisampled.reset();
       _image.reset();
       _failed = true;
@@ -182,6 +198,11 @@ void OutputPass::end(GLuint target, int bitsPerChannel)
   _program->bind();
   _program->setUniformValue("image", 0);
   _program->setUniformValue("steps", channelSteps(bitsPerChannel));
+  _program->setUniformValue("brightness", float(_picture.brightness));
+  _program->setUniformValue("contrast", float(_picture.contrast));
+  _program->setUniformValue("saturation", float(_picture.saturation));
+  _program->setUniformValue("gains", _picture.channelGains());
+  _program->setUniformValue("inverseGamma", float(1.0 / std::max(_picture.gamma, MIN_GAMMA)));
   const int corner = _program->attributeLocation("corner");
   // No buffer bound: the corners are read from memory.
   gl->glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -207,7 +228,7 @@ bool OutputPass::_makeProgram()
       || !program->addShaderFromSourceCode(QOpenGLShader::Fragment, FRAGMENT_SHADER)
       || !program->link())
   {
-    qWarning() << "The output is drawn without images of floats: its shader does not compile:"
+    qWarning() << "The output is drawn straight into its window: its shader does not compile:"
                << program->log();
     return false;
   }

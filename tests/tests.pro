@@ -105,6 +105,7 @@ HEADERS += \
     $$CORE/Layer.h \
     $$CORE/Link.h \
     $$CORE/MappingManager.h \
+    $$CORE/PictureAdjustment.h \
     $$CORE/ProjectReader.h \
     $$CORE/ProjectWriter.h \
     $$CORE/RecoveryPolicy.h \
@@ -143,6 +144,7 @@ HEADERS += \
     TestLayerTree.h \
     TestEffects.h \
     TestOutputPass.h \
+    TestPictureAdjustment.h \
     TestOutputScreen.h \
     TestTranslations.h \
     TestAutoMap.h \
@@ -219,6 +221,7 @@ SOURCES += \
     $$CORE/MoveLayerCommand.cpp \
     $$CORE/StackChangeCommand.cpp \
     $$CORE/MappingManager.cpp \
+    $$CORE/PictureAdjustment.cpp \
     $$CORE/ProjectReader.cpp \
     $$CORE/ProjectWriter.cpp \
     $$CORE/RecoveryPolicy.cpp \
@@ -259,6 +262,7 @@ SOURCES += \
     TestLayerTree.cpp \
     TestEffects.cpp \
     TestOutputPass.cpp \
+    TestPictureAdjustment.cpp \
     TestOutputScreen.cpp \
     TestTranslations.cpp \
     TestAutoMap.cpp \

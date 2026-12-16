@@ -25,6 +25,7 @@
  */
 
 #include "MainWindow.h"
+#include "OutputPictureDialog.h"
 #include "ControlZone.h"
 #include "LevelSlider.h"
 #include "AutoMappingDialog.h"
@@ -192,6 +193,8 @@ MainWindow::MainWindow()
                              STATUS_MESSAGE_MS);
   });
   connect(mappingManager, &MappingManager::playedOpacityChanged, this, [this] { showOutputLevel(); });
+  // The picture of the output, from its dialog, OSC, MIDI or a project opened.
+  connect(mappingManager, &MappingManager::outputPictureChanged, this, [this] { showOutputPicture(); });
 
   // A cue reached or placed, by a key, a pad, OSC or the inspector, is said in the status bar:
   // during a show, one sees which cue went.
@@ -3396,6 +3399,7 @@ void MainWindow::createLayout()
   // The learned keys act in the output window too, full screen on the projector.
   outputWindow->setProperty(ACCEPTS_LEARNED_KEYS_PROPERTY, true);
   outputWindow->installEventFilter(destinationCanvas);
+  showOutputPicture();
 
   // Source scene changed -> change destination.
   connect(sourceCanvas->scene(), &QGraphicsScene::changed, destinationCanvas, &MapperGLCanvas::redraw);
@@ -4347,6 +4351,11 @@ void MainWindow::createActions()
   fitToViewAction->setEnabled(false);
   connect(fitToViewAction, &QAction::triggered, sourceCanvas, &MapperGLCanvas::fitShapeToView);
   connect(fitToViewAction, &QAction::triggered, destinationCanvas, &MapperGLCanvas::fitShapeToView);
+  // Picture of the output
+  outputPictureAction = new QAction(tr("Output &Picture..."), this);
+  outputPictureAction->setToolTip(tr("Adjust the brightness, contrast, colour and gamma of the whole output"));
+  connect(outputPictureAction, &QAction::triggered, this, &MainWindow::showOutputPictureDialog);
+
   // Output resolution
   outputResolutionAction = new QAction(tr("Output &Resolution..."), this);
   outputResolutionAction->setToolTip(tr("Choose the size of the output frame"));
@@ -4545,6 +4554,7 @@ void MainWindow::createMenus()
   viewMenu->addAction(displayControlsAction);
   viewMenu->addAction(displaySourceControlsAction);
   viewMenu->addAction(outputResolutionAction);
+  viewMenu->addAction(outputPictureAction);
   viewMenu->addSeparator();
   // Playback.
   viewMenu->addAction(playAction);
@@ -7357,6 +7367,21 @@ void MainWindow::triggerLinkLevels(bool checked)
     return;
   }
   mappingManager->setLevelsLinked(checked);
+}
+
+void MainWindow::showOutputPicture()
+{
+  if (mappingManager && outputWindow)
+    outputWindow->getCanvas()->setPictureAdjustment(mappingManager->outputPicture());
+}
+
+void MainWindow::showOutputPictureDialog()
+{
+  if (!_outputPictureDialog)
+    _outputPictureDialog = new OutputPictureDialog(mappingManager, this);
+  _outputPictureDialog->show();
+  _outputPictureDialog->raise();
+  _outputPictureDialog->activateWindow();
 }
 
 void MainWindow::showOutputLevel()

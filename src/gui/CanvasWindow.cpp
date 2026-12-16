@@ -125,11 +125,23 @@ bool CanvasWindow::_smoothsInFramebuffer() const
 
 void CanvasWindow::setHighPrecision(bool highPrecision)
 {
-  if (highPrecision == bool(_outputPass))
-    return;
-  if (highPrecision)
+  _highPrecision = highPrecision;
+  _updateOutputPass();
+}
+
+void CanvasWindow::setPictureAdjustment(const PictureAdjustment& adjustment)
+{
+  _picture = adjustment;
+  _updateOutputPass();
+}
+
+void CanvasWindow::_updateOutputPass()
+{
+  // Needed for the precision, or to adjust the picture.
+  const bool needed = _highPrecision || !_picture.isIdentity();
+  if (needed && !_outputPass)
     _outputPass = std::make_unique<OutputPass>();
-  else
+  else if (!needed && _outputPass)
   {
     if (isValid())
     {
@@ -139,17 +151,22 @@ void CanvasWindow::setHighPrecision(bool highPrecision)
     }
     _outputPass.reset();
   }
+  if (_outputPass)
+  {
+    _outputPass->setHighPrecision(_highPrecision);
+    _outputPass->setPictureAdjustment(_picture);
+  }
   redraw();
 }
 
 void CanvasWindow::paintGL()
 {
   const QSize pixels = size() * devicePixelRatio();
-  _drewInHighPrecision = _outputPass
-      && _outputPass->begin(pixels, _smoothsInFramebuffer() ? SAMPLES : 0);
-  if (_drewInHighPrecision)
+  const bool throughPass = _outputPass && _outputPass->begin(pixels, _smoothsInFramebuffer() ? SAMPLES : 0);
+  _drewInHighPrecision = throughPass && _outputPass->drewInHighPrecision();
+  if (throughPass)
   {
-    // The image of floats has its own samples: those of the window are not needed.
+    // The image of the pass has its own samples: those of the window are not needed.
     _smoothed.reset();
     _resolved.reset();
     clear();

@@ -63,11 +63,14 @@ struct OffscreenContext
  * copies it into an image of 8 bits per channel, and returns the levels of its red channel,
  * in steps of 8 bits.
  */
-QVector<double> drawLevel(float level, int samples)
+QVector<double> drawLevel(float level, int samples, const PictureAdjustment& picture = PictureAdjustment(),
+                          bool highPrecision = true)
 {
   QOpenGLFunctions* gl = QOpenGLContext::currentContext()->functions();
   QOpenGLFramebufferObject window(SIZE, SIZE);
   OutputPass pass;
+  pass.setPictureAdjustment(picture);
+  pass.setHighPrecision(highPrecision);
   if (!pass.begin(QSize(SIZE, SIZE), samples))
     return QVector<double>();
   gl->glClearColor(level, level, level, 1);
@@ -145,4 +148,42 @@ void TestOutputPass::keepsLevelsBetweenStepsOnAverage()
     sum += value;
   const double mean = sum / levels.size();
   QVERIFY2(std::abs(mean - steps) <= MOST_MEAN_ERROR, qPrintable(QString::number(mean)));
+}
+
+void TestOutputPass::adjustsThePicture_data()
+{
+  QTest::addColumn<bool>("highPrecision");
+  QTest::newRow("in half floats") << true;
+  QTest::newRow("in 8 bits") << false;
+}
+
+void TestOutputPass::adjustsThePicture()
+{
+  QFETCH(bool, highPrecision);
+  OffscreenContext context;
+  if (!context.ok)
+    QSKIP("No OpenGL context that draws into images of floats");
+  const float level = 0.5f;
+  const double BRIGHTER = 0.1;
+  const double LIGHTER_GAMMA = 2.0;
+
+  PictureAdjustment brighter;
+  brighter.brightness = BRIGHTER;
+  for (double value : drawLevel(level, 0, brighter, highPrecision))
+    QVERIFY2(std::abs(value - (level + BRIGHTER) * STEPS_8_BITS) <= MOST_PIXEL_ERROR, qPrintable(QString::number(value)));
+
+  // A gamma of 2 takes the square root: middle grey becomes about 71 %.
+  PictureAdjustment lighter;
+  lighter.gamma = LIGHTER_GAMMA;
+  // An image of 8 bits keeps the level rounded to its steps first.
+  const double kept = highPrecision ? double(level) : std::round(level * STEPS_8_BITS) / STEPS_8_BITS;
+  const double expected = std::pow(kept, 1.0 / LIGHTER_GAMMA) * STEPS_8_BITS;
+  for (double value : drawLevel(level, 0, lighter, highPrecision))
+    QVERIFY2(std::abs(value - expected) <= MOST_PIXEL_ERROR, qPrintable(QString::number(value)));
+
+  // No saturation leaves a grey as it is.
+  PictureAdjustment grey;
+  grey.saturation = 0.0;
+  for (double value : drawLevel(level, 0, grey, highPrecision))
+    QVERIFY2(std::abs(value - level * STEPS_8_BITS) <= MOST_PIXEL_ERROR, qPrintable(QString::number(value)));
 }

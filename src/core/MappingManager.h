@@ -34,6 +34,7 @@
 #include <QJsonObject>
 #include <QSize>
 
+#include "PictureAdjustment.h"
 #include "Source.h"
 #include "Group.h"
 #include "Layer.h"
@@ -103,6 +104,9 @@ signals:
 
   /// A setting of the project itself changed (see settings()).
   void settingChanged(const QString& path, const QVariant& value);
+
+  /// One of the picture adjustments of the whole output changed (see outputPicture()).
+  void outputPictureChanged();
 
 private:
   // Model elements.
@@ -261,6 +265,18 @@ public:
    * differ from their default value are written at the top of project files, under their id.
    */
   SettingGroup* settings() const { return _settings.get(); }
+
+  /**
+   * Returns the picture adjustments of the whole output: brightness, contrast, colour, gamma.
+   * They are the settings of the group PictureAdjustment::GROUP of settings().
+   */
+  PictureAdjustment outputPicture() const;
+
+  /// Sets all the picture adjustments of the whole output at once, as a preset does.
+  void setOutputPicture(const PictureAdjustment& adjustment);
+
+  /// Returns the group of the settings of the picture of the output.
+  SettingGroup* outputPictureSettings() const;
 
   /// Returns true in performance mode: the show is played, and the shapes of the layers cannot
   /// change from the interface, the keys, MIDI or a game controller.

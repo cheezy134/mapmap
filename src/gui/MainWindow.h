@@ -24,6 +24,7 @@
 #ifndef MAIN_WINDOW_H_
 #define MAIN_WINDOW_H_
 
+#include <QPointer>
 #include <QtGui>
 #include <QtWidgets>
 #include <QMediaDevices>
@@ -73,6 +74,7 @@ namespace mmp {
 class BottomPanel;
 class CuePanel;
 class PreferenceDialog;
+class OutputPictureDialog;
 class ProjectRecovery;
 class RecoveryFolder;
 struct EffectTypeInfo;
@@ -327,6 +329,10 @@ public slots:
 
   /// Asks the user for the output resolution of the project.
   void showOutputResolutionDialog();
+  /// Opens the dialog of the picture of the whole output (see OutputPictureDialog).
+  void showOutputPictureDialog();
+  /// Gives the output window the picture adjustments of the project.
+  void showOutputPicture();
 
   /**
    * Sets the output resolution of the project (see
@@ -1101,6 +1107,9 @@ private:
   QAction *resetZoomAction;
   QAction *fitToViewAction;
   QAction *outputResolutionAction;
+  QAction *outputPictureAction;
+  /// The dialog of the picture of the output, made when first opened.
+  QPointer<OutputPictureDialog> _outputPictureDialog;
 
   // Widgets and layout.
   QTabWidget* contentTab;
