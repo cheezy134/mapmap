@@ -130,6 +130,7 @@ private:
   QLabel *_ntscTestImg;
   QCheckBox *_showControlOnOverBox;
   QComboBox *_edgeSmoothingBox;
+  QCheckBox *_highPrecisionBox;
   QCheckBox *_showWelcomeBox;
 
   // Controls widgets

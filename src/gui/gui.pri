@@ -6,6 +6,7 @@ HEADERS += $$PWD/AboutDialog.h \
     $$PWD/AddSourceActions.h \
     $$PWD/CanvasOverlay.h \
     $$PWD/CanvasWindow.h \
+    $$PWD/OutputPass.h \
     $$PWD/ConsoleWindow.h \
     $$PWD/GuiForward.h \
     $$PWD/FreeShapeTool.h \
@@ -53,6 +54,7 @@ SOURCES += $$PWD/AboutDialog.cpp \
     $$PWD/AddSourceActions.cpp \
     $$PWD/CanvasOverlay.cpp \
     $$PWD/CanvasWindow.cpp \
+    $$PWD/OutputPass.cpp \
     $$PWD/ConsoleWindow.cpp \
     $$PWD/FreeShapeTool.cpp \
     $$PWD/HandleModeKeys.cpp \

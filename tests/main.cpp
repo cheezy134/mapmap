@@ -54,6 +54,7 @@
 #include "TestIsfShader.h"
 #include "TestLayerTree.h"
 #include "TestEffects.h"
+#include "TestOutputPass.h"
 #include "TestOutputScreen.h"
 #include "TestTranslations.h"
 #include "TestAutoMap.h"
@@ -275,6 +276,10 @@ int main(int argc, char** argv)
   }
   {
     TestEffects test;
+    status |= runTests(&test, argc, argv);
+  }
+  {
+    TestOutputPass test;
     status |= runTests(&test, argc, argv);
   }
 

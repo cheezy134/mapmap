@@ -100,6 +100,12 @@ public:
    */
   void applyEdgeSmoothing();
 
+  /**
+   * Draws the output through an image of half floats, with a slight dithering, or straight into
+   * the window, as the preference "outputHighPrecision" says (see CanvasWindow::setHighPrecision()).
+   */
+  void applyHighPrecision();
+
 private:
   void _drawClassicTestSignal(QPainter* painter);
   void _drawPALTestCard(QPainter *painter);

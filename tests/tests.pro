@@ -142,6 +142,7 @@ HEADERS += \
     TestIsfShader.h \
     TestLayerTree.h \
     TestEffects.h \
+    TestOutputPass.h \
     TestOutputScreen.h \
     TestTranslations.h \
     TestAutoMap.h \
@@ -257,6 +258,7 @@ SOURCES += \
     TestIsfShader.cpp \
     TestLayerTree.cpp \
     TestEffects.cpp \
+    TestOutputPass.cpp \
     TestOutputScreen.cpp \
     TestTranslations.cpp \
     TestAutoMap.cpp \
@@ -274,8 +276,8 @@ SOURCES += $$AUTOMAP/AutoMapFrameSource.cpp $$AUTOMAP/AutoMapScan.cpp $$AUTOMAP/
 HEADERS += $$GUI/inspector/SettingFormat.h $$GUI/inspector/SettingControl.h $$GUI/inspector/ChoiceChips.h \
     $$GUI/inspector/ColorPicker.h $$GUI/inspector/Inspector.h
 # The canvases, whose colors the color picker reads.
-HEADERS += $$GUI/CanvasOverlay.h $$GUI/CanvasWindow.h
-SOURCES += $$GUI/CanvasOverlay.cpp $$GUI/CanvasWindow.cpp
+HEADERS += $$GUI/CanvasOverlay.h $$GUI/CanvasWindow.h $$GUI/OutputPass.h
+SOURCES += $$GUI/CanvasOverlay.cpp $$GUI/CanvasWindow.cpp $$GUI/OutputPass.cpp
 SOURCES += $$GUI/inspector/SettingFormat.cpp $$GUI/inspector/SettingControl.cpp $$GUI/inspector/ChoiceChips.cpp \
     $$GUI/inspector/ColorPicker.cpp $$GUI/inspector/Inspector.cpp
 

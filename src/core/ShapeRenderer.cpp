@@ -275,10 +275,26 @@ struct Backdrop
   GLuint texture = 0;
   GLuint framebuffer = 0;
   QSize size;
-  GLenum format = GL_RGBA;
+  /// Internal format of the image: as precise as the framebuffer it is copied from.
+  GLint internalFormat = GL_RGBA;
   BlitFunction blit = nullptr;
   bool blitResolved = false;
 };
+
+/**
+ * Returns true if @a framebuffer, drawn into by @a context, keeps its colours in floats. The
+ * framebuffer of a window (0) never does.
+ */
+bool drawsIntoFloats(QOpenGLContext* context, GLuint framebuffer)
+{
+  if (framebuffer == 0 || context->isOpenGLES())
+    return false;
+  QOpenGLFunctions* gl = context->functions();
+  GLint type = GL_NONE;
+  gl->glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                                            GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE, &type);
+  return type == GL_FLOAT;
+}
 
 /// Returns what the current context keeps to copy what is under a layer.
 Backdrop& currentBackdrop()
@@ -516,6 +532,10 @@ bool ShapeRenderer::copyBackdrop(const QRect& pixels, const QRect& viewport)
   gl->glGetIntegerv(GL_ALPHA_BITS, &alphaBits);
   // A window may have no alpha, and OpenGL only copies it to an image that has none either.
   const GLenum format = alphaBits > 0 ? GL_RGBA : GL_RGB;
+  // An image of half floats, as the output draws into (see CanvasWindow::setHighPrecision()),
+  // is copied into one of the same kind: a copy of several samples needs the same format,
+  // and the blend modes keep its precision.
+  const GLint internalFormat = drawsIntoFloats(context, GLuint(drawn)) ? GL_RGBA16F : GLint(format);
   if (samples > 0 && !backdrop.blitResolved)
   {
     backdrop.blitResolved = true;
@@ -534,15 +554,16 @@ bool ShapeRenderer::copyBackdrop(const QRect& pixels, const QRect& viewport)
   if (!backdrop.texture)
     gl->glGenTextures(1, &backdrop.texture);
   gl->glBindTexture(GL_TEXTURE_2D, backdrop.texture);
-  if (backdrop.size != size || backdrop.format != format)
+  if (backdrop.size != size || backdrop.internalFormat != internalFormat)
   {
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    gl->glTexImage2D(GL_TEXTURE_2D, 0, GLint(format), size.width(), size.height(), 0, format, GL_UNSIGNED_BYTE, nullptr);
+    const GLenum type = internalFormat == GL_RGBA16F ? GL_FLOAT : GL_UNSIGNED_BYTE;
+    gl->glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, size.width(), size.height(), 0, format, type, nullptr);
     backdrop.size = size;
-    backdrop.format = format;
+    backdrop.internalFormat = internalFormat;
     if (backdrop.framebuffer)
     {
       gl->glDeleteFramebuffers(1, &backdrop.framebuffer);

@@ -18,6 +18,7 @@
  */
 
 #include "CanvasWindow.h"
+#include "OutputPass.h"
 
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -69,11 +70,13 @@ CanvasWindow::CanvasWindow(const PaintFunction& paint)
 CanvasWindow::~CanvasWindow()
 {
   // The framebuffer belongs to the context of the window.
-  if (_smoothed && isValid())
+  if ((_smoothed || _outputPass) && isValid())
   {
     makeCurrent();
     _smoothed.reset();
     _resolved.reset();
+    if (_outputPass)
+      _outputPass->release();
     doneCurrent();
   }
 }
@@ -120,8 +123,43 @@ bool CanvasWindow::_smoothsInFramebuffer() const
   return _maxSmoothedPixels > 0 && qint64(pixels.width()) * pixels.height() <= _maxSmoothedPixels;
 }
 
+void CanvasWindow::setHighPrecision(bool highPrecision)
+{
+  if (highPrecision == bool(_outputPass))
+    return;
+  if (highPrecision)
+    _outputPass = std::make_unique<OutputPass>();
+  else
+  {
+    if (isValid())
+    {
+      makeCurrent();
+      _outputPass->release();
+      doneCurrent();
+    }
+    _outputPass.reset();
+  }
+  redraw();
+}
+
 void CanvasWindow::paintGL()
 {
+  const QSize pixels = size() * devicePixelRatio();
+  _drewInHighPrecision = _outputPass
+      && _outputPass->begin(pixels, _smoothsInFramebuffer() ? SAMPLES : 0);
+  if (_drewInHighPrecision)
+  {
+    // The image of floats has its own samples: those of the window are not needed.
+    _smoothed.reset();
+    _resolved.reset();
+    clear();
+    QOpenGLPaintDevice device(pixels);
+    device.setDevicePixelRatio(devicePixelRatio());
+    _paint(&device);
+    _outputPass->end(defaultFramebufferObject(), context()->format().redBufferSize());
+    return;
+  }
+
   if (!_smoothsInFramebuffer())
   {
     _smoothed.reset();
@@ -132,7 +170,6 @@ void CanvasWindow::paintGL()
   }
 
   // Drawn with samples apart, then copied to the window, which has none.
-  const QSize pixels = size() * devicePixelRatio();
   if (!_smoothed || _smoothed->size() != pixels)
   {
     QOpenGLFramebufferObjectFormat format;
