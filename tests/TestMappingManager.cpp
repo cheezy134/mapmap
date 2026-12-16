@@ -271,6 +271,16 @@ void TestMappingManager::outputResolutionPresets()
   }
   QVERIFY(sizes.contains(qMakePair(int(MM::DEFAULT_OUTPUT_WIDTH), int(MM::DEFAULT_OUTPUT_HEIGHT))));
 
+  // The panels of inexpensive projectors are among the common ones.
+  const QList<QSize> budgetPanels = { QSize(1280, 720), QSize(854, 480), QSize(800, 480) };
+  for (const QSize& panel : budgetPanels)
+  {
+    bool common = false;
+    for (const MappingManager::OutputResolutionPreset& preset : presets)
+      common |= preset.size == panel && preset.common;
+    QVERIFY2(common, qPrintable(QString("%1 × %2").arg(panel.width()).arg(panel.height())));
+  }
+
   // Sizes the reader must refuse.
   QVERIFY(!MappingManager::isValidOutputResolution(QSize()));
   QVERIFY(!MappingManager::isValidOutputResolution(QSize(0, 1080)));
