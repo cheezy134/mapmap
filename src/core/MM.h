@@ -202,7 +202,9 @@ public:
   enum TestCard {
     Classic,
     PAL,
-    NTSC
+    NTSC,
+    /// To set up a projector: edges, grid, focus, greys and colours (see SetupTestCard).
+    Setup
   };
 
   // Enumaration of vertex's differents moving step

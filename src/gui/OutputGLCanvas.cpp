@@ -21,6 +21,7 @@
  */
 
 #include "OutputGLCanvas.h"
+#include "SetupTestCard.h"
 #include "MainWindow.h"
 
 #ifdef Q_OS_MACOS
@@ -256,6 +257,10 @@ void OutputGLCanvas::drawForeground(QPainter *painter , const QRectF &rect)
       break;
     case MM::NTSC:
       _drawNTSCTestCard(painter);
+      break;
+    case MM::Setup:
+      // In pixels of the projector, as it receives them.
+      SetupTestCard::draw(painter, geometry().size());
       break;
     default: // Do nothing;
       break;

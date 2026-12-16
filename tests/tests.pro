@@ -112,6 +112,8 @@ HEADERS += \
     TestMaths.h \
     TestUtil.h \
     TestFrameStats.h \
+    TestSetupTestCard.h \
+    $$GUI/SetupTestCard.h \
     TestMediaCues.h \
     TestUidAllocator.h \
     TestMcpAccess.h \
@@ -227,6 +229,8 @@ SOURCES += \
     TestMaths.cpp \
     TestUtil.cpp \
     TestFrameStats.cpp \
+    TestSetupTestCard.cpp \
+    $$GUI/SetupTestCard.cpp \
     TestMediaCues.cpp \
     TestUidAllocator.cpp \
     TestMcpAccess.cpp \

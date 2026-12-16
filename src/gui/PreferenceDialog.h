@@ -124,10 +124,12 @@ private:
   QRadioButton *_classicRadio;
   QRadioButton *_palTestRadio;
   QRadioButton *_ntscTestRadio;
+  QRadioButton *_setupTestRadio;
   QList<QRadioButton *> _radioGroup;
   QLabel *_classicTestImg;
   QLabel *_palTestImg;
   QLabel *_ntscTestImg;
+  QLabel *_setupTestImg;
   QCheckBox *_showControlOnOverBox;
   QComboBox *_edgeSmoothingBox;
   QCheckBox *_showWelcomeBox;

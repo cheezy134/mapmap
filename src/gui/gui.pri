@@ -36,6 +36,7 @@ HEADERS += $$PWD/AboutDialog.h \
     $$PWD/PreferenceDialog.h \
     $$PWD/ShapeControlPainter.h \
     $$PWD/ShapeGraphicsItem.h \
+    $$PWD/SetupTestCard.h \
     $$PWD/ShortcutWindow.h \
     $$PWD/LevelSlider.h \
     $$PWD/ControlZone.h \
@@ -81,6 +82,7 @@ SOURCES += $$PWD/AboutDialog.cpp \
     $$PWD/PreferenceDialog.cpp \
     $$PWD/ShapeControlPainter.cpp \
     $$PWD/ShapeGraphicsItem.cpp \
+    $$PWD/SetupTestCard.cpp \
     $$PWD/ShortcutWindow.cpp \
     $$PWD/LevelSlider.cpp \
     $$PWD/ControlZone.cpp \
