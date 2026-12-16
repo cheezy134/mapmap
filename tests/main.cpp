@@ -56,6 +56,7 @@
 #include "TestEffects.h"
 #include "TestOutputPass.h"
 #include "TestPictureAdjustment.h"
+#include "TestOutputKeystone.h"
 #include "TestOutputScreen.h"
 #include "TestTranslations.h"
 #include "TestAutoMap.h"
@@ -285,6 +286,10 @@ int main(int argc, char** argv)
   }
   {
     TestPictureAdjustment test;
+    status |= runTests(&test, argc, argv);
+  }
+  {
+    TestOutputKeystone test;
     status |= runTests(&test, argc, argv);
   }
 

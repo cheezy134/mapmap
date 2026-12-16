@@ -29,6 +29,7 @@ private slots:
   void keepsLevelsBetweenStepsOnAverage_data();
   void adjustsThePicture();
   void adjustsThePicture_data();
+  void drawsTheKeystone();
 };
 
 #endif /* TEST_OUTPUT_PASS_H_ */

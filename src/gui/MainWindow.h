@@ -75,6 +75,7 @@ class BottomPanel;
 class CuePanel;
 class PreferenceDialog;
 class OutputPictureDialog;
+class OutputKeystoneDialog;
 class ProjectRecovery;
 class RecoveryFolder;
 struct EffectTypeInfo;
@@ -331,6 +332,8 @@ public slots:
   void showOutputResolutionDialog();
   /// Opens the dialog of the picture of the whole output (see OutputPictureDialog).
   void showOutputPictureDialog();
+  /// Opens the dialog of the keystone of the whole output (see OutputKeystoneDialog).
+  void showOutputKeystoneDialog();
   /// Gives the output window the picture adjustments of the project.
   void showOutputPicture();
 
@@ -1108,6 +1111,9 @@ private:
   QAction *fitToViewAction;
   QAction *outputResolutionAction;
   QAction *outputPictureAction;
+  QAction *outputKeystoneAction;
+  /// The dialog of the keystone of the output, made when first opened.
+  QPointer<OutputKeystoneDialog> _outputKeystoneDialog;
   /// The dialog of the picture of the output, made when first opened.
   QPointer<OutputPictureDialog> _outputPictureDialog;
 

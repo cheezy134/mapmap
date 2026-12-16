@@ -135,10 +135,23 @@ void CanvasWindow::setPictureAdjustment(const PictureAdjustment& adjustment)
   _updateOutputPass();
 }
 
+void CanvasWindow::setKeystone(const OutputKeystone& keystone)
+{
+  _keystone = keystone;
+  _updateOutputPass();
+}
+
+void CanvasWindow::setKeystoneGuides(bool shown, int markedCorner)
+{
+  _keystoneGuides = shown;
+  _markedCorner = markedCorner;
+  _updateOutputPass();
+}
+
 void CanvasWindow::_updateOutputPass()
 {
-  // Needed for the precision, or to adjust the picture.
-  const bool needed = _highPrecision || !_picture.isIdentity();
+  // Needed for the precision, to adjust the picture or to set the keystone.
+  const bool needed = _highPrecision || !_picture.isIdentity() || !_keystone.isIdentity() || _keystoneGuides;
   if (needed && !_outputPass)
     _outputPass = std::make_unique<OutputPass>();
   else if (!needed && _outputPass)
@@ -155,6 +168,8 @@ void CanvasWindow::_updateOutputPass()
   {
     _outputPass->setHighPrecision(_highPrecision);
     _outputPass->setPictureAdjustment(_picture);
+    _outputPass->setKeystone(_keystone);
+    _outputPass->setKeystoneGuides(_keystoneGuides, _markedCorner);
   }
   redraw();
 }

@@ -106,6 +106,7 @@ HEADERS += \
     $$CORE/Link.h \
     $$CORE/MappingManager.h \
     $$CORE/PictureAdjustment.h \
+    $$CORE/OutputKeystone.h \
     $$CORE/ProjectReader.h \
     $$CORE/ProjectWriter.h \
     $$CORE/RecoveryPolicy.h \
@@ -145,6 +146,7 @@ HEADERS += \
     TestEffects.h \
     TestOutputPass.h \
     TestPictureAdjustment.h \
+    TestOutputKeystone.h \
     TestOutputScreen.h \
     TestTranslations.h \
     TestAutoMap.h \
@@ -222,6 +224,7 @@ SOURCES += \
     $$CORE/StackChangeCommand.cpp \
     $$CORE/MappingManager.cpp \
     $$CORE/PictureAdjustment.cpp \
+    $$CORE/OutputKeystone.cpp \
     $$CORE/ProjectReader.cpp \
     $$CORE/ProjectWriter.cpp \
     $$CORE/RecoveryPolicy.cpp \
@@ -263,6 +266,7 @@ SOURCES += \
     TestEffects.cpp \
     TestOutputPass.cpp \
     TestPictureAdjustment.cpp \
+    TestOutputKeystone.cpp \
     TestOutputScreen.cpp \
     TestTranslations.cpp \
     TestAutoMap.cpp \

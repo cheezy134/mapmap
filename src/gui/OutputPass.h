@@ -20,6 +20,7 @@
 #ifndef OUTPUTPASS_H_
 #define OUTPUTPASS_H_
 
+#include "OutputKeystone.h"
 #include "PictureAdjustment.h"
 
 #include <QOpenGLContext>
@@ -68,6 +69,15 @@ public:
   /// Returns the picture adjustments applied to the whole image.
   const PictureAdjustment& pictureAdjustment() const { return _picture; }
 
+  /// Sets where the corners of the image go in the window (see OutputKeystone).
+  void setKeystone(const OutputKeystone& keystone) { _keystone = keystone; }
+
+  /**
+   * Shows, or hides, the guides of the keystone: an outline around the image and a ring around
+   * the corner @a markedCorner (an OutputKeystone::Corner), drawn over the image.
+   */
+  void setKeystoneGuides(bool shown, int markedCorner) { _guides = shown; _markedCorner = markedCorner; }
+
   /**
    * Binds the image to draw the canvas into, of @a pixels, with @a samples per pixel to smooth
    * the edges, or none with 0, and sets the viewport over it. Returns false if it cannot be
@@ -105,6 +115,11 @@ private:
   /// True if the images are of half floats.
   bool _floats = false;
   PictureAdjustment _picture;
+  OutputKeystone _keystone;
+  /// True while the guides of the keystone are shown (see setKeystoneGuides()).
+  bool _guides = false;
+  /// The corner ringed by the guides.
+  int _markedCorner = OutputKeystone::TopLeft;
 };
 
 }

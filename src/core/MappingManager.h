@@ -34,6 +34,7 @@
 #include <QJsonObject>
 #include <QSize>
 
+#include "OutputKeystone.h"
 #include "PictureAdjustment.h"
 #include "Source.h"
 #include "Group.h"
@@ -107,6 +108,9 @@ signals:
 
   /// One of the picture adjustments of the whole output changed (see outputPicture()).
   void outputPictureChanged();
+
+  /// A corner of the keystone correction of the whole output moved (see outputKeystone()).
+  void outputKeystoneChanged();
 
 private:
   // Model elements.
@@ -277,6 +281,24 @@ public:
 
   /// Returns the group of the settings of the picture of the output.
   SettingGroup* outputPictureSettings() const;
+
+  /**
+   * Returns the keystone correction of the whole output: where each corner of the image goes.
+   * It is the settings of the group OutputKeystone::GROUP of settings().
+   */
+  OutputKeystone outputKeystone() const;
+
+  /// Moves all the corners of the keystone correction of the whole output at once.
+  void setOutputKeystone(const OutputKeystone& keystone);
+
+  /// Returns the group of the settings of the keystone correction of the output.
+  SettingGroup* outputKeystoneSettings() const;
+
+  /**
+   * Returns the groups of settings of the project written as objects of their own in project
+   * files, under their id: the picture and the keystone of the output.
+   */
+  QList<SettingGroup*> storedSettingGroups() const;
 
   /// Returns true in performance mode: the show is played, and the shapes of the layers cannot
   /// change from the interface, the keys, MIDI or a game controller.

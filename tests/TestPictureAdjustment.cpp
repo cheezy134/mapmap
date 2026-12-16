@@ -148,7 +148,7 @@ void TestPictureAdjustment::projectReadsWhatItWrites()
 void TestPictureAdjustment::projectSkipsUnreadablePicture()
 {
   MappingManager manager;
-  QTest::ignoreMessage(QtWarningMsg, QRegularExpression("Ignoring unreadable picture setting.*gamma"));
+  QTest::ignoreMessage(QtWarningMsg, QRegularExpression("Ignoring unreadable project setting.*output_picture/gamma"));
   QVERIFY(readProject(manager, R"({ "version": "1.0.0-beta.2",
                                     "output_picture": { "gamma": "bright", "warmth": 0.4 },
                                     "sources": [], "layers": [] })"));
@@ -156,7 +156,7 @@ void TestPictureAdjustment::projectSkipsUnreadablePicture()
   QCOMPARE(manager.outputPicture().warmth, WARMER);
 
   MappingManager other;
-  QTest::ignoreMessage(QtWarningMsg, QRegularExpression("Ignoring unreadable picture of the output"));
+  QTest::ignoreMessage(QtWarningMsg, QRegularExpression("Ignoring unreadable project settings.*output_picture"));
   QVERIFY(readProject(other, R"({ "version": "1.0.0-beta.2", "output_picture": 3,
                                   "sources": [], "layers": [] })"));
   QVERIFY(other.outputPicture().isIdentity());
