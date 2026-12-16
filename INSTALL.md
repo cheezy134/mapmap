@@ -105,6 +105,23 @@ If the appearance of the window of the OSC port number in the preferences seem c
 Build on Windows
 ----------------
 
+## Build with one command
+
+`scripts/windows/build_windows.ps1` builds MapMap, gathers the Qt libraries next
+to `MapMap\MapMap.exe` and, when [Inno Setup 6](https://jrsoftware.org/isdl.php)
+is installed (`winget install JRSoftware.InnoSetup`), makes the installer
+`dist\MapMap-<version>-windows-x64-setup.exe`. With `-InstallQt`, it first
+downloads Qt and MinGW into `C:\Qt` with aqtinstall, which needs Python 3:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\windows\build_windows.ps1 -InstallQt
+```
+
+Add `-Test` to run the unit tests, or give an existing Qt with
+`-QtDir C:\Qt\6.8.0\mingw_64`. The workflow `windows-installer.yml` runs the
+same script on GitHub for every change, and publishes the installer on a
+release for a tag `v*`.
+
 ## Build dynamic version to debug project:
 - Download and install [Qt6 MinGW incl. QtCreator](https://www.qt.io/download-open-source/)
 - Build and run MapMap project within QtCreator (Ctrl-R)
