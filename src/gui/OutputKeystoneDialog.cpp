@@ -59,7 +59,8 @@ OutputKeystoneDialog::OutputKeystoneDialog(MappingManager* manager, std::functio
   QLabel* help = new QLabel(tr("Turn the keystone of the projector off, so that it does not scale the image a "
                                "second time. Then choose a corner and move it with the arrows, or the arrow "
                                "keys, until the image is square on the screen: Shift moves 10 pixels. "
-                               "1 to 4 choose the corners."));
+                               "1 to 4 choose the corners. If the projector crops the edges, Shrink "
+                               "brings all of them in, + and - by the keyboard."));
   help->setWordWrap(true);
 
   // The corners where they are on the screen.
@@ -104,6 +105,31 @@ OutputKeystoneDialog::OutputKeystoneDialog(MappingManager* manager, std::functio
   controls->addLayout(corners);
   controls->addSpacing(BUTTON_SIZE);
   controls->addLayout(pad);
+  controls->addSpacing(BUTTON_SIZE);
+
+  // All the corners in or out, for projectors that crop the edges.
+  QVBoxLayout* fit = new QVBoxLayout;
+  struct Fit { QString text; QString tip; int pixels; };
+  const Fit fits[] = { { tr("Shrink"), tr("Move all the corners in (+), 10 pixels with Shift"), 1 },
+                       { tr("Grow"), tr("Move all the corners out (-), 10 pixels with Shift"), -1 } };
+  for (const Fit& entry : fits)
+  {
+    QToolButton* button = new QToolButton;
+    button->setText(entry.text);
+    button->setToolTip(entry.tip);
+    button->setAutoRepeat(true);
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    button->setMinimumWidth(2 * BUTTON_SIZE);
+    const int pixels = entry.pixels;
+    connect(button, &QToolButton::clicked, this, [this, pixels]() {
+      const int step = (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) ? LARGE_STEP : 1;
+      shrink(pixels * step);
+    });
+    fit->addWidget(button);
+  }
+  fit->addStretch(1);
+  controls->addLayout(fit);
   controls->addStretch(1);
 
   QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Close | QDialogButtonBox::Reset);
@@ -139,6 +165,19 @@ bool OutputKeystoneDialog::moveCorner(int dx, int dy)
   return true;
 }
 
+bool OutputKeystoneDialog::shrink(int pixels)
+{
+  const QSize size = _outputPixels ? _outputPixels() : QSize();
+  if (size.isEmpty())
+    return false;
+  const OutputKeystone current = _manager->outputKeystone();
+  const OutputKeystone keystone = current.inset(double(pixels) / size.width(), double(pixels) / size.height());
+  if (keystone.corners == current.corners || !keystone.isValid())
+    return false;
+  _manager->setOutputKeystone(keystone);
+  return true;
+}
+
 void OutputKeystoneDialog::keyPressEvent(QKeyEvent* event)
 {
   const int step = (event->modifiers() & Qt::ShiftModifier) ? LARGE_STEP : 1;
@@ -148,6 +187,9 @@ void OutputKeystoneDialog::keyPressEvent(QKeyEvent* event)
   case Qt::Key_Right: moveCorner(step, 0);  return;
   case Qt::Key_Up:    moveCorner(0, -step); return;
   case Qt::Key_Down:  moveCorner(0, step);  return;
+  // A pixel at a time: on many keyboards, + already takes Shift.
+  case Qt::Key_Plus: case Qt::Key_Equal: shrink(1); return;
+  case Qt::Key_Minus: case Qt::Key_Underscore: shrink(-1); return;
   case Qt::Key_1: case Qt::Key_2: case Qt::Key_3: case Qt::Key_4:
     _chooseCorner(event->key() - Qt::Key_1);
     return;

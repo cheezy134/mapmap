@@ -59,6 +59,15 @@ struct OutputKeystone
    */
   QTransform windowToImage() const;
 
+  /**
+   * Returns the corners moved in by @a dx of the width and @a dy of the height: the left corners to
+   * the right, the right ones to the left, the top ones down and the bottom ones up. Negative
+   * values move them out. To bring back in the edges that a projector crops (overscan). Each
+   * coordinate stays within [0, 1]. Returns the corners as they are when the left ones would pass
+   * the right ones, or the top ones the bottom ones, which would turn the image over.
+   */
+  OutputKeystone inset(double dx, double dy) const;
+
   /// Reads the corners from the settings of the group GROUP.
   static OutputKeystone fromSettings(const SettingGroup* group);
 

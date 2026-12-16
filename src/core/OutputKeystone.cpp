@@ -23,6 +23,7 @@
 
 #include <QCoreApplication>
 #include <QPolygonF>
+#include <algorithm>
 #include <cmath>
 
 namespace mmp {
@@ -91,6 +92,24 @@ QTransform OutputKeystone::windowToImage() const
   bool invertible = false;
   const QTransform inverse = imageToWindow.inverted(&invertible);
   return invertible ? inverse : QTransform();
+}
+
+OutputKeystone OutputKeystone::inset(double dx, double dy) const
+{
+  // Which way each corner goes in, in its order.
+  const QPointF inwards[CornerCount] = { QPointF(1, 1), QPointF(-1, 1), QPointF(-1, -1), QPointF(1, -1) };
+  OutputKeystone moved = *this;
+  for (int i = 0; i < CornerCount; i++)
+  {
+    QPointF& point = moved.corners[i];
+    point.setX(std::clamp(point.x() + inwards[i].x() * dx, 0.0, 1.0));
+    point.setY(std::clamp(point.y() + inwards[i].y() * dy, 0.0, 1.0));
+  }
+  const auto& c = moved.corners;
+  if (c[TopLeft].x() >= c[TopRight].x() || c[BottomLeft].x() >= c[BottomRight].x()
+      || c[TopLeft].y() >= c[BottomLeft].y() || c[TopRight].y() >= c[BottomRight].y())
+    return *this;
+  return moved;
 }
 
 QString OutputKeystone::settingId(Corner corner, bool y)

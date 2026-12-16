@@ -59,6 +59,12 @@ public:
    */
   bool moveCorner(int dx, int dy);
 
+  /**
+   * Moves all the corners in by @a pixels of the output, out when negative: to bring back the
+   * edges that a projector crops. Refused, and returns false, when the image would turn over.
+   */
+  bool shrink(int pixels);
+
 signals:
   /// The guides should be shown or hidden on the output, around the corner chosen.
   void guidesChanged(bool shown, int corner);

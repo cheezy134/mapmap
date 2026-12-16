@@ -26,6 +26,7 @@ private slots:
   void refusesQuadrilateralsTheImageCannotFill();
   void mapsCornersToTheCornersOfTheImage();
   void keepsStraightLinesStraight();
+  void insetMovesEveryCornerIn();
   void projectReadsWhatItWrites();
 };
 

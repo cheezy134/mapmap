@@ -102,6 +102,28 @@ void TestOutputKeystone::keepsStraightLinesStraight()
   QVERIFY(std::abs(cross) < TOLERANCE);
 }
 
+void TestOutputKeystone::insetMovesEveryCornerIn()
+{
+  const OutputKeystone shrunk = OutputKeystone().inset(0.02, 0.03);
+  QVERIFY(near(shrunk.corners[OutputKeystone::TopLeft], QPointF(0.02, 0.03)));
+  QVERIFY(near(shrunk.corners[OutputKeystone::TopRight], QPointF(0.98, 0.03)));
+  QVERIFY(near(shrunk.corners[OutputKeystone::BottomRight], QPointF(0.98, 0.97)));
+  QVERIFY(near(shrunk.corners[OutputKeystone::BottomLeft], QPointF(0.02, 0.97)));
+  QVERIFY(shrunk.isValid());
+  // The middle of the window still shows the middle of the image.
+  QVERIFY(near(shrunk.windowToImage().map(QPointF(0.5, 0.5)), QPointF(0.5, 0.5)));
+  // Out again, back to the window; further out, the corners stay in it.
+  QVERIFY(shrunk.inset(-0.02, -0.03).isIdentity());
+  QVERIFY(OutputKeystone().inset(-0.1, -0.1).isIdentity());
+  // A keystone already set moves in too, and stays valid.
+  const OutputKeystone tiltedIn = tilted().inset(0.01, 0.01);
+  QVERIFY(near(tiltedIn.corners[OutputKeystone::TopLeft], QPointF(0.11, 0.06)));
+  QVERIFY(tiltedIn.isValid());
+  // So far in that the image would turn over: refused.
+  QVERIFY(OutputKeystone().inset(0.6, 0.6).isIdentity());
+  QVERIFY(tilted().inset(0.5, 0.0).corners == tilted().corners);
+}
+
 void TestOutputKeystone::projectReadsWhatItWrites()
 {
   MappingManager manager;
