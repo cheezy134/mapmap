@@ -1205,7 +1205,8 @@ const QVector<MappingManager::OutputResolutionPreset>& MappingManager::outputRes
 {
   // Standard names, not translated. The common ones are the native
   // resolutions of most projectors used for video mapping, and the usual
-  // video sizes.
+  // video sizes, down to the panels of inexpensive projectors: many accept
+  // 1080p but show it on a panel of 1280 × 720, 854 × 480 or 800 × 480.
   static const QVector<OutputResolutionPreset> presets = {
     { QSize(1920, 1080), "Full HD 1080p", true },
     { QSize(1920, 1200), "WUXGA",         true },
@@ -1213,6 +1214,8 @@ const QVector<MappingManager::OutputResolutionPreset>& MappingManager::outputRes
     { QSize(1280, 800),  "WXGA",          true },
     { QSize(1280, 720),  "HD 720p",       true },
     { QSize(1024, 768),  "XGA",           true },
+    { QSize(854, 480),   "FWVGA 480p",    true },
+    { QSize(800, 480),   "WVGA",          true },
     { QSize(4096, 2160), "DCI 4K",        false },
     { QSize(2560, 1600), "WQXGA",         false },
     { QSize(2560, 1440), "QHD",           false },
@@ -1220,7 +1223,6 @@ const QVector<MappingManager::OutputResolutionPreset>& MappingManager::outputRes
     { QSize(1600, 1200), "UXGA",          false },
     { QSize(1400, 1050), "SXGA+",         false },
     { QSize(1280, 1024), "SXGA",          false },
-    { QSize(854, 480),   "FWVGA 480p",    false },
     { QSize(800, 600),   "SVGA",          false },
   };
   return presets;

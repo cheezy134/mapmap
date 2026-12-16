@@ -5986,6 +5986,32 @@ void MainWindow::showOutputResolutionDialog()
   editor->setResolution(mappingManager->getOutputResolution());
   QCheckBox* scaleShapesBox = new QCheckBox(tr("Scale the shapes to keep them in place in the frame"));
   scaleShapesBox->setChecked(true);
+
+  // Many inexpensive projectors accept 1080p but show it on a smaller panel, blurring every
+  // pixel: when the computer sends another size than the frame, say how to send the panel's own.
+  const QSize screenResolution = outputScreenResolution();
+  QLabel* nativeNote = new QLabel;
+  nativeNote->setWordWrap(true);
+  QPushButton* displaySettingsButton = new QPushButton(tr("Open Display Settings"));
+  const QUrl displaySettings = systemDisplaySettingsUrl();
+  connect(displaySettingsButton, &QPushButton::clicked, this, [displaySettings]() {
+    QDesktopServices::openUrl(displaySettings);
+  });
+  auto showNativeNote = [=](const QSize& resolution) {
+    const bool differs = MappingManager::isValidOutputResolution(screenResolution) && resolution != screenResolution;
+    nativeNote->setText(tr("The computer sends %1 × %2 to the output screen, and the frame is %3 × %4. If %3 × %4 "
+                           "is the resolution of the projector's panel, set the projector's display to it in the "
+                           "display settings of the system: the projector then shows each pixel as it is, instead "
+                           "of scaling the image and blurring it. Inexpensive projectors that accept 1080p often "
+                           "have a panel of 1280 × 720 or 854 × 480.")
+                        .arg(screenResolution.width()).arg(screenResolution.height())
+                        .arg(resolution.width()).arg(resolution.height()));
+    nativeNote->setVisible(differs);
+    displaySettingsButton->setVisible(differs && displaySettings.isValid());
+  };
+  connect(editor, &OutputResolutionEditor::resolutionChanged, nativeNote, showNativeNote);
+  showNativeNote(editor->resolution());
+
   QDialogButtonBox* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
   connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
   connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -5994,6 +6020,8 @@ void MainWindow::showOutputResolutionDialog()
   layout->addWidget(explanation);
   layout->addWidget(editor);
   layout->addWidget(scaleShapesBox);
+  layout->addWidget(nativeNote);
+  layout->addWidget(displaySettingsButton, 0, Qt::AlignLeft);
   layout->addWidget(buttons);
   dialog.setLayout(layout);
 
@@ -6010,6 +6038,18 @@ void MainWindow::updateSourceCanvasContent()
   sourceCanvas->setContentLabel(texture.isNull() ? QString()
                                                  : tr("%1 %2 × %3").arg(texture->getName())
                                                    .arg(texture->getWidth()).arg(texture->getHeight()));
+}
+
+QUrl MainWindow::systemDisplaySettingsUrl()
+{
+#if defined(Q_OS_WIN)
+  return QUrl(QStringLiteral("ms-settings:display"));
+#elif defined(Q_OS_MACOS)
+  return QUrl(QStringLiteral("x-apple.systempreferences:com.apple.Displays-Settings.extension"));
+#else
+  // No standard address across the desktops of GNU/Linux.
+  return QUrl();
+#endif
 }
 
 QSize MainWindow::defaultOutputResolution() const

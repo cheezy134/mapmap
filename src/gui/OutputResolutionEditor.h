@@ -62,6 +62,10 @@ public:
   /// Chooses "Output screen", if it is offered.
   void setFollowsScreen();
 
+signals:
+  /// The chosen resolution changed, from the list or the fields.
+  void resolutionChanged(const QSize& resolution);
+
 private:
   // Applies the chosen entry of the list to the width and height.
   void _entryChosen(int index);

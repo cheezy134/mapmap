@@ -75,6 +75,8 @@ OutputResolutionEditor::OutputResolutionEditor(const QSize& screenResolution, QW
   setLayout(layout);
 
   connect(_presetBox, &QComboBox::activated, this, &OutputResolutionEditor::_entryChosen);
+  for (QSpinBox* box : { _widthBox, _heightBox })
+    connect(box, &QSpinBox::valueChanged, this, [this]() { emit resolutionChanged(resolution()); });
 
   setScreenResolution(screenResolution);
   setResolution(QSize(MM::DEFAULT_OUTPUT_WIDTH, MM::DEFAULT_OUTPUT_HEIGHT));

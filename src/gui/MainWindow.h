@@ -330,6 +330,9 @@ public slots:
 
   /// Asks the user for the output resolution of the project.
   void showOutputResolutionDialog();
+  /// Returns the address that opens the display settings of the system, or an invalid one where
+  /// there is none, as on GNU/Linux.
+  static QUrl systemDisplaySettingsUrl();
   /// Opens the dialog of the picture of the whole output (see OutputPictureDialog).
   void showOutputPictureDialog();
   /// Opens the dialog of the keystone of the whole output (see OutputKeystoneDialog).
