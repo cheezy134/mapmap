@@ -61,6 +61,7 @@ OutputGLCanvas::OutputGLCanvas(MainWindow* mainWindow, QWidget* parent, QGraphic
     // The image must never be torn, in front of an audience.
     canvasWindow()->setWaitsForScreen(true);
     applyEdgeSmoothing();
+    applyHighPrecision();
   }
 
   // Only show the mapping when the mouse is idle.
@@ -80,6 +81,13 @@ void OutputGLCanvas::applyEdgeSmoothing()
     canvasWindow()->smoothEdgesUpTo(0);
   else
     canvasWindow()->smoothEdgesUpTo(CanvasWindow::MAX_SMOOTHED_PIXELS);
+}
+
+void OutputGLCanvas::applyHighPrecision()
+{
+  if (canvasWindow())
+    canvasWindow()->setHighPrecision(
+          QSettings().value("outputHighPrecision", MM::DEFAULT_OUTPUT_HIGH_PRECISION).toBool());
 }
 
 void OutputGLCanvas::setOutputFrame(const QRectF& frame)

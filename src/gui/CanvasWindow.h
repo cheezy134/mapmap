@@ -33,6 +33,8 @@ class QPaintDevice;
 
 namespace mmp {
 
+class OutputPass;
+
 /**
  * The surface a canvas draws on: a native window of its own, inside the window of MapMap.
  *
@@ -87,6 +89,16 @@ public:
   void smoothEdgesUpTo(int pixels);
 
   /**
+   * Draws the canvas into an image of half floats, then into the window with a slight
+   * dithering, where the graphics card can (see OutputPass): blends and fades keep their
+   * precision, and gradients show no bands. Off by default; draws the window again.
+   */
+  void setHighPrecision(bool highPrecision);
+
+  /// Returns true if the canvas is drawn through an image of half floats at the last image.
+  bool drawsInHighPrecision() const { return _drewInHighPrecision; }
+
+  /**
    * Draws the window again soon, as update() does, but also under Wayland, where Qt draws a
    * window only when the compositor asks for an image, and stops when it thinks the window is
    * hidden: an output covering the whole screen was no longer drawn.
@@ -125,6 +137,10 @@ private:
   /// The image of _smoothed, one sample per pixel, then copied to the window: OpenGL ES only
   /// reduces the samples to an image of the same format, which the window may not have.
   std::unique_ptr<QOpenGLFramebufferObject> _resolved;
+  /// Draws the canvas through an image of half floats, when set (see setHighPrecision()).
+  std::unique_ptr<OutputPass> _outputPass;
+  /// True if the last image was drawn through _outputPass.
+  bool _drewInHighPrecision = false;
   /// True when an image was asked for by redraw() and is not drawn yet.
   bool _redrawPosted = false;
   static bool _used;

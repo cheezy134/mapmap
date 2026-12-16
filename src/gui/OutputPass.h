@@ -1,0 +1,92 @@
+/*
+ * OutputPass.h
+ *
+ * (c) 2026 MapMap contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#ifndef OUTPUTPASS_H_
+#define OUTPUTPASS_H_
+
+#include <QOpenGLContext>
+#include <QSize>
+#include <memory>
+
+class QOpenGLFramebufferObject;
+class QOpenGLShaderProgram;
+
+namespace mmp {
+
+/**
+ * The last step of the image of an output: the canvas is drawn into an image of half floats,
+ * then copied to the window by a shader.
+ *
+ * Layers blended over each other, opacities and fades keep their precision until that copy,
+ * which adds a slight dithering of one step of the window, so that a gradient shows no bands on
+ * a projector. The shader is the place of what acts on the whole output, pixel by pixel:
+ * picture adjustments, edge blending, colour calibration.
+ *
+ * Needs desktop OpenGL 3.0, or images of floats; elsewhere, as on a Raspberry Pi, isSupported()
+ * is false and the canvas is drawn straight into the window, as before.
+ */
+class OutputPass
+{
+public:
+  OutputPass();
+  ~OutputPass();
+
+  OutputPass(const OutputPass&) = delete;
+  OutputPass& operator=(const OutputPass&) = delete;
+
+  /// Returns true if @a context can draw into images of half floats.
+  static bool isSupported(QOpenGLContext* context);
+
+  /**
+   * Binds the image to draw the canvas into, of @a pixels, with @a samples per pixel to smooth
+   * the edges, or none with 0, and sets the viewport over it. Returns false if it cannot be
+   * made: the canvas is then drawn straight into the window, and every later call returns false.
+   * The context of the window must be current.
+   */
+  bool begin(const QSize& pixels, int samples);
+
+  /**
+   * Copies the image drawn since begin() into the framebuffer @a target, of the window, which has
+   * @a bitsPerChannel bits for each of red, green and blue.
+   */
+  void end(GLuint target, int bitsPerChannel);
+
+  /// Frees the images and the shader. The context they were made in must be current.
+  void release();
+
+  /// Returns the steps of a colour channel of @a bits bits: 255 for 8 bits, 1023 for 10.
+  static float channelSteps(int bits);
+
+private:
+  bool _makeProgram();
+
+  /// The image the canvas is drawn into, with samples per pixel, when they smooth the edges.
+  std::unique_ptr<QOpenGLFramebufferObject> _multisampled;
+  /// The image the window is drawn from, one sample per pixel.
+  std::unique_ptr<QOpenGLFramebufferObject> _image;
+  std::unique_ptr<QOpenGLShaderProgram> _program;
+  /// True once an image or the shader could not be made.
+  bool _failed = false;
+  /// Samples per pixel of _multisampled.
+  int _samples = 0;
+};
+
+}
+
+#endif /* OUTPUTPASS_H_ */

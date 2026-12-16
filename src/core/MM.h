@@ -110,6 +110,9 @@ public:
   static const QString SMOOTH_EDGES_ALWAYS;
   static const QString SMOOTH_EDGES_NEVER;
   static const QString DEFAULT_EDGE_SMOOTHING;
+  // Draws the output through an image of half floats, with dithering: the setting
+  // "outputHighPrecision" (see OutputGLCanvas::applyHighPrecision()).
+  static const bool DEFAULT_OUTPUT_HIGH_PRECISION = true;
   static const bool OSC_SAME_MEDIA_SOURCE = false;
   static const bool PLAY_IN_LOOP = true;
 
