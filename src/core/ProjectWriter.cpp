@@ -57,6 +57,23 @@ bool ProjectWriter::writeFile(QIODevice* device, const QString& projectDirectory
       project[setting->id()] = QJsonValue::fromVariant(setting->value());
   }
 
+  // The picture and the keystone of the output, each an object of the settings that differ
+  // from their default, written only when there is one.
+  for (const SettingGroup* group : manager.storedSettingGroups())
+  {
+    QJsonObject values;
+    for (const SettingNode* node : group->children())
+    {
+      if (node->kind() != SettingNode::SettingKind)
+        continue;
+      const Setting* setting = static_cast<const Setting*>(node);
+      if (setting->info().isStored() && setting->value() != setting->info().defaultValue())
+        values[setting->id()] = QJsonValue::fromVariant(setting->value());
+    }
+    if (!values.isEmpty())
+      project[group->id()] = values;
+  }
+
   // Sources (formerly paints).
   QJsonArray sources;
   for (int i=0; i<manager.nSources(); i++)

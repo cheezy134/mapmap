@@ -108,6 +108,10 @@ With the id as the first argument, a text in place of the id chooses every eleme
 | Show the output again | `/mapmap/project/output_hidden ,i 0` |
 | Set the general opacity of the output, from 0, black, to 1 | `/mapmap/project/output_opacity ,f 0.5` |
 | Link the general opacity and the general volume | `/mapmap/project/levels_linked ,i 1` |
+| Lighten the half tones of the output (gamma, 1 as it is) | `/mapmap/project/output_picture/gamma ,f 1.3` |
+| Warm up a bluish projector, from -1 to 1 | `/mapmap/project/output_picture/warmth ,f 0.3` |
+| Set the contrast of the output (1 as it is) | `/mapmap/project/output_picture/contrast ,f 1.2` |
+| Move the top left corner of the keystone, across the output, from 0 to 1 | `/mapmap/project/output_keystone/top_left_x ,f 0.05` |
 | Quit | `/mapmap/quit` |
 | Quit without saving | `/mapmap/quit ,i 1` |
 

@@ -148,6 +148,28 @@ void ProjectReader::parseProjectSettings(const QJsonObject& project)
     if (!setting->info().isStored() || !setting->setValue(project.value(node->id()).toVariant()))
       qWarning() << "Ignoring unreadable project setting" << node->id() << project.value(node->id());
   }
+
+  // The picture and the keystone of the output: each an object of the settings that differ
+  // from their default.
+  for (SettingGroup* group : _manager.storedSettingGroups())
+  {
+    const QJsonValue entry = project.value(group->id());
+    if (entry.isUndefined())
+      continue;
+    if (!entry.isObject())
+    {
+      qWarning() << "Ignoring unreadable project settings" << group->id() << entry;
+      continue;
+    }
+    const QJsonObject values = entry.toObject();
+    for (auto it = values.constBegin(); it != values.constEnd(); ++it)
+    {
+      Setting* setting = group->find(it.key());
+      if (!setting || !setting->info().isStored() || !setting->setValue(it.value().toVariant()))
+        qWarning() << "Ignoring unreadable project setting" << group->id() + QLatin1Char('/') + it.key()
+                   << it.value();
+    }
+  }
 }
 
 QString ProjectReader::errorString() const

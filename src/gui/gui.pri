@@ -6,6 +6,9 @@ HEADERS += $$PWD/AboutDialog.h \
     $$PWD/AddSourceActions.h \
     $$PWD/CanvasOverlay.h \
     $$PWD/CanvasWindow.h \
+    $$PWD/OutputPass.h \
+    $$PWD/OutputPictureDialog.h \
+    $$PWD/OutputKeystoneDialog.h \
     $$PWD/ConsoleWindow.h \
     $$PWD/GuiForward.h \
     $$PWD/FreeShapeTool.h \
@@ -36,6 +39,7 @@ HEADERS += $$PWD/AboutDialog.h \
     $$PWD/PreferenceDialog.h \
     $$PWD/ShapeControlPainter.h \
     $$PWD/ShapeGraphicsItem.h \
+    $$PWD/SetupTestCard.h \
     $$PWD/ShortcutWindow.h \
     $$PWD/LevelSlider.h \
     $$PWD/ControlZone.h \
@@ -53,6 +57,9 @@ SOURCES += $$PWD/AboutDialog.cpp \
     $$PWD/AddSourceActions.cpp \
     $$PWD/CanvasOverlay.cpp \
     $$PWD/CanvasWindow.cpp \
+    $$PWD/OutputPass.cpp \
+    $$PWD/OutputPictureDialog.cpp \
+    $$PWD/OutputKeystoneDialog.cpp \
     $$PWD/ConsoleWindow.cpp \
     $$PWD/FreeShapeTool.cpp \
     $$PWD/HandleModeKeys.cpp \
@@ -81,6 +88,7 @@ SOURCES += $$PWD/AboutDialog.cpp \
     $$PWD/PreferenceDialog.cpp \
     $$PWD/ShapeControlPainter.cpp \
     $$PWD/ShapeGraphicsItem.cpp \
+    $$PWD/SetupTestCard.cpp \
     $$PWD/ShortcutWindow.cpp \
     $$PWD/LevelSlider.cpp \
     $$PWD/ControlZone.cpp \

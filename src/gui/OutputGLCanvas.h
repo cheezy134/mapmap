@@ -100,6 +100,21 @@ public:
    */
   void applyEdgeSmoothing();
 
+  /**
+   * Draws the output through an image of half floats, with a slight dithering, or straight into
+   * the window, as the preference "outputHighPrecision" says (see CanvasWindow::setHighPrecision()).
+   */
+  void applyHighPrecision();
+
+  /// Applies picture adjustments to the whole output (see CanvasWindow::setPictureAdjustment()).
+  void setPictureAdjustment(const PictureAdjustment& adjustment);
+
+  /// Draws the output in the quadrilateral of a keystone correction (see CanvasWindow::setKeystone()).
+  void setKeystone(const OutputKeystone& keystone);
+
+  /// Shows or hides the guides of the keystone (see CanvasWindow::setKeystoneGuides()).
+  void setKeystoneGuides(bool shown, int markedCorner);
+
 private:
   void _drawClassicTestSignal(QPainter* painter);
   void _drawPALTestCard(QPainter *painter);

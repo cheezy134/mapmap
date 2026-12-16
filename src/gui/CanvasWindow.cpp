@@ -18,6 +18,7 @@
  */
 
 #include "CanvasWindow.h"
+#include "OutputPass.h"
 
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -69,11 +70,13 @@ CanvasWindow::CanvasWindow(const PaintFunction& paint)
 CanvasWindow::~CanvasWindow()
 {
   // The framebuffer belongs to the context of the window.
-  if (_smoothed && isValid())
+  if ((_smoothed || _outputPass) && isValid())
   {
     makeCurrent();
     _smoothed.reset();
     _resolved.reset();
+    if (_outputPass)
+      _outputPass->release();
     doneCurrent();
   }
 }
@@ -120,8 +123,75 @@ bool CanvasWindow::_smoothsInFramebuffer() const
   return _maxSmoothedPixels > 0 && qint64(pixels.width()) * pixels.height() <= _maxSmoothedPixels;
 }
 
+void CanvasWindow::setHighPrecision(bool highPrecision)
+{
+  _highPrecision = highPrecision;
+  _updateOutputPass();
+}
+
+void CanvasWindow::setPictureAdjustment(const PictureAdjustment& adjustment)
+{
+  _picture = adjustment;
+  _updateOutputPass();
+}
+
+void CanvasWindow::setKeystone(const OutputKeystone& keystone)
+{
+  _keystone = keystone;
+  _updateOutputPass();
+}
+
+void CanvasWindow::setKeystoneGuides(bool shown, int markedCorner)
+{
+  _keystoneGuides = shown;
+  _markedCorner = markedCorner;
+  _updateOutputPass();
+}
+
+void CanvasWindow::_updateOutputPass()
+{
+  // Needed for the precision, to adjust the picture or to set the keystone.
+  const bool needed = _highPrecision || !_picture.isIdentity() || !_keystone.isIdentity() || _keystoneGuides;
+  if (needed && !_outputPass)
+    _outputPass = std::make_unique<OutputPass>();
+  else if (!needed && _outputPass)
+  {
+    if (isValid())
+    {
+      makeCurrent();
+      _outputPass->release();
+      doneCurrent();
+    }
+    _outputPass.reset();
+  }
+  if (_outputPass)
+  {
+    _outputPass->setHighPrecision(_highPrecision);
+    _outputPass->setPictureAdjustment(_picture);
+    _outputPass->setKeystone(_keystone);
+    _outputPass->setKeystoneGuides(_keystoneGuides, _markedCorner);
+  }
+  redraw();
+}
+
 void CanvasWindow::paintGL()
 {
+  const QSize pixels = size() * devicePixelRatio();
+  const bool throughPass = _outputPass && _outputPass->begin(pixels, _smoothsInFramebuffer() ? SAMPLES : 0);
+  _drewInHighPrecision = throughPass && _outputPass->drewInHighPrecision();
+  if (throughPass)
+  {
+    // The image of the pass has its own samples: those of the window are not needed.
+    _smoothed.reset();
+    _resolved.reset();
+    clear();
+    QOpenGLPaintDevice device(pixels);
+    device.setDevicePixelRatio(devicePixelRatio());
+    _paint(&device);
+    _outputPass->end(defaultFramebufferObject(), context()->format().redBufferSize());
+    return;
+  }
+
   if (!_smoothsInFramebuffer())
   {
     _smoothed.reset();
@@ -132,7 +202,6 @@ void CanvasWindow::paintGL()
   }
 
   // Drawn with samples apart, then copied to the window, which has none.
-  const QSize pixels = size() * devicePixelRatio();
   if (!_smoothed || _smoothed->size() != pixels)
   {
     QOpenGLFramebufferObjectFormat format;

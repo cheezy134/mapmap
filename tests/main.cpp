@@ -26,6 +26,7 @@
 #include "TestUtil.h"
 #include "TestMcpAccess.h"
 #include "TestFrameStats.h"
+#include "TestSetupTestCard.h"
 #include "TestMediaCues.h"
 #include "TestUidAllocator.h"
 #include "TestShape.h"
@@ -54,6 +55,9 @@
 #include "TestIsfShader.h"
 #include "TestLayerTree.h"
 #include "TestEffects.h"
+#include "TestOutputPass.h"
+#include "TestPictureAdjustment.h"
+#include "TestOutputKeystone.h"
 #include "TestOutputScreen.h"
 #include "TestTranslations.h"
 #include "TestAutoMap.h"
@@ -147,6 +151,10 @@ int main(int argc, char** argv)
   }
   {
     TestFrameStats test;
+    status |= runTests(&test, argc, argv);
+  }
+  {
+    TestSetupTestCard test;
     status |= runTests(&test, argc, argv);
   }
   {
@@ -275,6 +283,18 @@ int main(int argc, char** argv)
   }
   {
     TestEffects test;
+    status |= runTests(&test, argc, argv);
+  }
+  {
+    TestOutputPass test;
+    status |= runTests(&test, argc, argv);
+  }
+  {
+    TestPictureAdjustment test;
+    status |= runTests(&test, argc, argv);
+  }
+  {
+    TestOutputKeystone test;
     status |= runTests(&test, argc, argv);
   }
 

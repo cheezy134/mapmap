@@ -21,6 +21,7 @@
  */
 
 #include "PreferenceDialog.h"
+#include "SetupTestCard.h"
 #include "ProjectRecovery.h"
 #include "CanvasWindow.h"
 
@@ -34,6 +35,10 @@
 #include <QUrl>
 
 namespace mmp {
+
+/// Size of the example of the projector setup card, when the others have none.
+static const int SETUP_EXAMPLE_WIDTH = 162;
+static const int SETUP_EXAMPLE_HEIGHT = 91;
 
 PreferenceDialog::PreferenceDialog(QWidget* parent) :
     QDialog(parent)
@@ -133,6 +138,7 @@ bool PreferenceDialog::loadSettings()
   _showControlOnOverBox->setChecked(settings.value("showControlOnMouseOver", MM::SHOW_OUTPUT_ON_MOUSE_HOVER).toBool());
   const int edgeSmoothing = _edgeSmoothingBox->findData(settings.value("outputEdgeSmoothing", MM::DEFAULT_EDGE_SMOOTHING));
   _edgeSmoothingBox->setCurrentIndex(edgeSmoothing >= 0 ? edgeSmoothing : 0);
+  _highPrecisionBox->setChecked(settings.value("outputHighPrecision", MM::DEFAULT_OUTPUT_HIGH_PRECISION).toBool());
   // Set preferred test signal pattern
   _radioGroup.at(settings.value("signalTestCard", MM::DEFAULT_TEST_CARD).toInt())->setChecked(true);
   // Set toolbar icon size
@@ -222,8 +228,12 @@ void PreferenceDialog::applySettings()
   settings.setValue("showControlOnMouseOver", _showControlOnOverBox->isChecked());
   // Smoothing of the edges of the shapes on the output
   settings.setValue("outputEdgeSmoothing", _edgeSmoothingBox->currentData());
+  settings.setValue("outputHighPrecision", _highPrecisionBox->isChecked());
   if (mainWindow->getOutputWindow())
+  {
     mainWindow->getOutputWindow()->getCanvas()->applyEdgeSmoothing();
+    mainWindow->getOutputWindow()->getCanvas()->applyHighPrecision();
+  }
   settings.setValue("showWelcomeOnStartup", _showWelcomeBox->isChecked());
   // Set preferred test signal pattern
   for (QRadioButton *radio: _radioGroup) {
@@ -390,10 +400,18 @@ void PreferenceDialog::createOutputPage()
   _edgeSmoothingBox->setEnabled(CanvasWindow::isUsed());
   edgeSmoothingHelp->setEnabled(CanvasWindow::isUsed());
 
+  _highPrecisionBox = new QCheckBox(tr("Smooth gradients and fades (high-precision output)"));
+  _highPrecisionBox->setToolTip(tr("Mixes the layers with more precision than the screen has, then adds "
+                                   "a grain too fine to see, so that gradients and slow fades show no "
+                                   "bands. Turn it off on a slow computer. Without effect where the "
+                                   "graphics card cannot do it."));
+  _highPrecisionBox->setEnabled(CanvasWindow::isUsed());
+
   QVBoxLayout *outputLayout = new QVBoxLayout;
   outputLayout->addWidget(_showControlOnOverBox);
   outputLayout->addLayout(edgeSmoothingForm);
   outputLayout->addWidget(edgeSmoothingHelp);
+  outputLayout->addWidget(_highPrecisionBox);
 
   QGroupBox *outputGroupBox = new QGroupBox(tr("Output Layers"));
   outputGroupBox->setLayout(outputLayout);
@@ -428,10 +446,14 @@ void PreferenceDialog::createOutputPage()
   _classicRadio = new QRadioButton(tr("Classic test card"));
   _palTestRadio = new QRadioButton(tr("PAL test card"));
   _ntscTestRadio = new QRadioButton(tr("NTSC test card"));
+  _setupTestRadio = new QRadioButton(tr("Projector setup card"));
+  _setupTestRadio->setToolTip(tr("Edges, grid, focus target, greys and colors: to set the keystone, the focus "
+                                 "and the picture of a projector"));
 
   _radioGroup.append(_classicRadio);
   _radioGroup.append(_palTestRadio);
   _radioGroup.append(_ntscTestRadio);
+  _radioGroup.append(_setupTestRadio);
 
   _classicTestImg = new QLabel;
   _palTestImg = new QLabel;
@@ -440,15 +462,27 @@ void PreferenceDialog::createOutputPage()
   _classicTestImg->setPixmap(QPixmap(":/classic-test"));
   _palTestImg->setPixmap(QPixmap(":/pal-test"));
   _ntscTestImg->setPixmap(QPixmap(":/ntsc-test"));
+  // Drawn as the output draws it, at the size of the other examples.
+  _setupTestImg = new QLabel;
+  const QPixmap example(":/classic-test");
+  QImage setupExample(example.isNull() ? QSize(SETUP_EXAMPLE_WIDTH, SETUP_EXAMPLE_HEIGHT) : example.size(),
+                      QImage::Format_RGB32);
+  {
+    QPainter painter(&setupExample);
+    SetupTestCard::draw(&painter, setupExample.size());
+  }
+  _setupTestImg->setPixmap(QPixmap::fromImage(setupExample));
 
   QGridLayout *testLayout = new QGridLayout;
   testLayout->setContentsMargins(0, 0, 0, 0);
   testLayout->addWidget(_classicTestImg, 0, 0);
   testLayout->addWidget(_palTestImg, 0, 1);
   testLayout->addWidget(_ntscTestImg, 0, 2);
+  testLayout->addWidget(_setupTestImg, 0, 3);
   testLayout->addWidget(_classicRadio, 1, 0);
   testLayout->addWidget(_palTestRadio, 1, 1);
   testLayout->addWidget(_ntscTestRadio, 1, 2);
+  testLayout->addWidget(_setupTestRadio, 1, 3);
 
   QVBoxLayout *testCardLayout = new QVBoxLayout;
   testCardLayout->addWidget(_showResolutionBox);

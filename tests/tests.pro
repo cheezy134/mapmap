@@ -105,6 +105,8 @@ HEADERS += \
     $$CORE/Layer.h \
     $$CORE/Link.h \
     $$CORE/MappingManager.h \
+    $$CORE/PictureAdjustment.h \
+    $$CORE/OutputKeystone.h \
     $$CORE/ProjectReader.h \
     $$CORE/ProjectWriter.h \
     $$CORE/RecoveryPolicy.h \
@@ -112,6 +114,8 @@ HEADERS += \
     TestMaths.h \
     TestUtil.h \
     TestFrameStats.h \
+    TestSetupTestCard.h \
+    $$GUI/SetupTestCard.h \
     TestMediaCues.h \
     TestUidAllocator.h \
     TestMcpAccess.h \
@@ -142,6 +146,9 @@ HEADERS += \
     TestIsfShader.h \
     TestLayerTree.h \
     TestEffects.h \
+    TestOutputPass.h \
+    TestPictureAdjustment.h \
+    TestOutputKeystone.h \
     TestOutputScreen.h \
     TestTranslations.h \
     TestAutoMap.h \
@@ -218,6 +225,8 @@ SOURCES += \
     $$CORE/MoveLayerCommand.cpp \
     $$CORE/StackChangeCommand.cpp \
     $$CORE/MappingManager.cpp \
+    $$CORE/PictureAdjustment.cpp \
+    $$CORE/OutputKeystone.cpp \
     $$CORE/ProjectReader.cpp \
     $$CORE/ProjectWriter.cpp \
     $$CORE/RecoveryPolicy.cpp \
@@ -227,6 +236,8 @@ SOURCES += \
     TestMaths.cpp \
     TestUtil.cpp \
     TestFrameStats.cpp \
+    TestSetupTestCard.cpp \
+    $$GUI/SetupTestCard.cpp \
     TestMediaCues.cpp \
     TestUidAllocator.cpp \
     TestMcpAccess.cpp \
@@ -257,6 +268,9 @@ SOURCES += \
     TestIsfShader.cpp \
     TestLayerTree.cpp \
     TestEffects.cpp \
+    TestOutputPass.cpp \
+    TestPictureAdjustment.cpp \
+    TestOutputKeystone.cpp \
     TestOutputScreen.cpp \
     TestTranslations.cpp \
     TestAutoMap.cpp \
@@ -274,8 +288,8 @@ SOURCES += $$AUTOMAP/AutoMapFrameSource.cpp $$AUTOMAP/AutoMapScan.cpp $$AUTOMAP/
 HEADERS += $$GUI/inspector/SettingFormat.h $$GUI/inspector/SettingControl.h $$GUI/inspector/ChoiceChips.h \
     $$GUI/inspector/ColorPicker.h $$GUI/inspector/Inspector.h
 # The canvases, whose colors the color picker reads.
-HEADERS += $$GUI/CanvasOverlay.h $$GUI/CanvasWindow.h
-SOURCES += $$GUI/CanvasOverlay.cpp $$GUI/CanvasWindow.cpp
+HEADERS += $$GUI/CanvasOverlay.h $$GUI/CanvasWindow.h $$GUI/OutputPass.h
+SOURCES += $$GUI/CanvasOverlay.cpp $$GUI/CanvasWindow.cpp $$GUI/OutputPass.cpp
 SOURCES += $$GUI/inspector/SettingFormat.cpp $$GUI/inspector/SettingControl.cpp $$GUI/inspector/ChoiceChips.cpp \
     $$GUI/inspector/ColorPicker.cpp $$GUI/inspector/Inspector.cpp
 

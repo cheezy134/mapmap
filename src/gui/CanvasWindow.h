@@ -20,6 +20,9 @@
 #ifndef CANVASWINDOW_H_
 #define CANVASWINDOW_H_
 
+#include "OutputKeystone.h"
+#include "PictureAdjustment.h"
+
 #include <QColor>
 #include <QImage>
 #include <QOpenGLWindow>
@@ -32,6 +35,8 @@ class QOpenGLFramebufferObject;
 class QPaintDevice;
 
 namespace mmp {
+
+class OutputPass;
 
 /**
  * The surface a canvas draws on: a native window of its own, inside the window of MapMap.
@@ -87,6 +92,29 @@ public:
   void smoothEdgesUpTo(int pixels);
 
   /**
+   * Draws the canvas into an image of half floats, then into the window with a slight
+   * dithering, where the graphics card can (see OutputPass): blends and fades keep their
+   * precision, and gradients show no bands. Off by default; draws the window again.
+   */
+  void setHighPrecision(bool highPrecision);
+
+  /// Returns true if the canvas is drawn through an image of half floats at the last image.
+  bool drawsInHighPrecision() const { return _drewInHighPrecision; }
+
+  /**
+   * Applies picture adjustments to the whole canvas, as it is copied to the window (see
+   * OutputPass): brightness, contrast, colour, gamma. Where the graphics card cannot draw into
+   * an image of its own, as without framebuffers, they are left out. Draws the window again.
+   */
+  void setPictureAdjustment(const PictureAdjustment& adjustment);
+
+  /// Draws the canvas in the quadrilateral of a keystone correction (see OutputKeystone).
+  void setKeystone(const OutputKeystone& keystone);
+
+  /// Shows or hides the guides of the keystone (see OutputPass::setKeystoneGuides()).
+  void setKeystoneGuides(bool shown, int markedCorner);
+
+  /**
    * Draws the window again soon, as update() does, but also under Wayland, where Qt draws a
    * window only when the compositor asks for an image, and stops when it thinks the window is
    * hidden: an output covering the whole screen was no longer drawn.
@@ -125,6 +153,22 @@ private:
   /// The image of _smoothed, one sample per pixel, then copied to the window: OpenGL ES only
   /// reduces the samples to an image of the same format, which the window may not have.
   std::unique_ptr<QOpenGLFramebufferObject> _resolved;
+  /// Draws the canvas through an image of half floats, when set (see setHighPrecision()).
+  std::unique_ptr<OutputPass> _outputPass;
+  /// True if the last image was drawn into half floats through _outputPass.
+  bool _drewInHighPrecision = false;
+  /// True when the canvas is wanted in half floats (see setHighPrecision()).
+  bool _highPrecision = false;
+  /// The adjustments of the picture of the canvas (see setPictureAdjustment()).
+  PictureAdjustment _picture;
+  /// The keystone correction of the canvas (see setKeystone()).
+  OutputKeystone _keystone;
+  /// True while the guides of the keystone are shown, around the corner _markedCorner.
+  bool _keystoneGuides = false;
+  int _markedCorner = 0;
+
+  /// Makes _outputPass when the precision or the picture needs it, frees it otherwise.
+  void _updateOutputPass();
   /// True when an image was asked for by redraw() and is not drawn yet.
   bool _redrawPosted = false;
   static bool _used;
