@@ -1,0 +1,95 @@
+# Build the Windows installer of MapMap.
+#
+# Builds MapMap with Qt 6 and MinGW, runs the tests, and makes two downloads,
+# kept 30 days on the page of the run:
+#   - MapMap-windows-installer: the setup program (Inno Setup);
+#   - MapMap-windows-portable: the folder to run without installing.
+# A tag v* also publishes both on a GitHub release.
+#
+# Run it by hand with "Run workflow" on the Actions page, or
+#   gh workflow run windows-installer.yml --ref <branch>
+# Everything is done by scripts/windows/build_windows.ps1, which also runs on a PC.
+name: Windows installer
+
+on:
+  push:
+    branches: [ dev, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ dev, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v6
+
+    - name: Install Qt 6 and MinGW
+      uses: jurplel/install-qt-action@v4
+      with:
+        cache: true
+        version: '6.8.0'
+        host: 'windows'
+        target: 'desktop'
+        arch: 'win64_mingw'
+        # Qt HttpServer and Qt WebSockets turn on the MCP server.
+        modules: 'qtmultimedia qthttpserver qtwebsockets'
+        tools: 'tools_mingw1310'
+
+    - name: Install Inno Setup
+      shell: pwsh
+      run: |
+        if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+          choco install innosetup --no-progress -y
+        }
+
+    - name: Build, test and package
+      shell: pwsh
+      env:
+        # The results written to the console do not reach this log on Windows:
+        # each test class also writes them to a file, shown by the next step.
+        MAPMAP_TESTS_LOG_DIR: test-results
+      run: >
+        scripts\windows\build_windows.ps1
+        -QtDir "$env:QT_ROOT_DIR"
+        -MinGWDir "$env:IQTA_TOOLS\mingw1310_64"
+        -Test
+
+    - name: Show the results of the tests
+      if: always()
+      shell: pwsh
+      run: |
+        if (Test-Path tests/test-results) {
+          Get-ChildItem tests/test-results -Filter *.txt | Select-String -Pattern '^Totals' | ForEach-Object { $_.ToString() }
+          Get-ChildItem tests/test-results -Filter *.txt | Select-String -Pattern '^(FAIL!|XPASS|QFATAL)' -Context 0,8 | ForEach-Object { $_.ToString() }
+        }
+
+    - name: Upload the installer
+      uses: actions/upload-artifact@v7
+      with:
+        name: MapMap-windows-installer
+        path: dist/*-setup.exe
+        if-no-files-found: error
+        retention-days: 30
+
+    - name: Upload the portable folder
+      uses: actions/upload-artifact@v7
+      with:
+        name: MapMap-windows-portable
+        path: MapMap/
+        retention-days: 30
+
+    - name: Publish a release
+      if: startsWith(github.ref, 'refs/tags/v')
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        Compress-Archive -Path MapMap\* -DestinationPath "dist\MapMap-${{ github.ref_name }}-windows-x64-portable.zip"
+        gh release create "${{ github.ref_name }}" --title "MapMap ${{ github.ref_name }}" --generate-notes --prerelease (Get-ChildItem dist\*.exe, dist\*.zip | ForEach-Object FullName)
