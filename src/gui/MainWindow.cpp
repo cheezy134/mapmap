@@ -26,6 +26,7 @@
 
 #include "MainWindow.h"
 #include "OutputPictureDialog.h"
+#include "OutputKeystoneDialog.h"
 #include "ControlZone.h"
 #include "LevelSlider.h"
 #include "AutoMappingDialog.h"
@@ -195,6 +196,7 @@ MainWindow::MainWindow()
   connect(mappingManager, &MappingManager::playedOpacityChanged, this, [this] { showOutputLevel(); });
   // The picture of the output, from its dialog, OSC, MIDI or a project opened.
   connect(mappingManager, &MappingManager::outputPictureChanged, this, [this] { showOutputPicture(); });
+  connect(mappingManager, &MappingManager::outputKeystoneChanged, this, [this] { showOutputPicture(); });
 
   // A cue reached or placed, by a key, a pad, OSC or the inspector, is said in the status bar:
   // during a show, one sees which cue went.
@@ -4355,6 +4357,9 @@ void MainWindow::createActions()
   outputPictureAction = new QAction(tr("Output &Picture..."), this);
   outputPictureAction->setToolTip(tr("Adjust the brightness, contrast, colour and gamma of the whole output"));
   connect(outputPictureAction, &QAction::triggered, this, &MainWindow::showOutputPictureDialog);
+  outputKeystoneAction = new QAction(tr("Output &Keystone..."), this);
+  outputKeystoneAction->setToolTip(tr("Square the image of a projector that is not straight in front of its screen"));
+  connect(outputKeystoneAction, &QAction::triggered, this, &MainWindow::showOutputKeystoneDialog);
 
   // Output resolution
   outputResolutionAction = new QAction(tr("Output &Resolution..."), this);
@@ -4555,6 +4560,7 @@ void MainWindow::createMenus()
   viewMenu->addAction(displaySourceControlsAction);
   viewMenu->addAction(outputResolutionAction);
   viewMenu->addAction(outputPictureAction);
+  viewMenu->addAction(outputKeystoneAction);
   viewMenu->addSeparator();
   // Playback.
   viewMenu->addAction(playAction);
@@ -7372,7 +7378,31 @@ void MainWindow::triggerLinkLevels(bool checked)
 void MainWindow::showOutputPicture()
 {
   if (mappingManager && outputWindow)
+  {
     outputWindow->getCanvas()->setPictureAdjustment(mappingManager->outputPicture());
+    outputWindow->getCanvas()->setKeystone(mappingManager->outputKeystone());
+  }
+}
+
+void MainWindow::showOutputKeystoneDialog()
+{
+  if (!_outputKeystoneDialog)
+  {
+    _outputKeystoneDialog = new OutputKeystoneDialog(mappingManager, [this]() {
+      // The pixels of the output window as the projector receives them.
+      if (!outputWindow || !outputWindow->isVisible())
+        return QSize();
+      const QWidget* view = outputWindow->getCanvas()->viewport();
+      return view->size() * view->devicePixelRatioF();
+    }, this);
+    connect(_outputKeystoneDialog, &OutputKeystoneDialog::guidesChanged, this, [this](bool shown, int corner) {
+      if (outputWindow)
+        outputWindow->getCanvas()->setKeystoneGuides(shown, corner);
+    });
+  }
+  _outputKeystoneDialog->show();
+  _outputKeystoneDialog->raise();
+  _outputKeystoneDialog->activateWindow();
 }
 
 void MainWindow::showOutputPictureDialog()

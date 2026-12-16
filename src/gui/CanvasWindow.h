@@ -20,6 +20,7 @@
 #ifndef CANVASWINDOW_H_
 #define CANVASWINDOW_H_
 
+#include "OutputKeystone.h"
 #include "PictureAdjustment.h"
 
 #include <QColor>
@@ -107,6 +108,12 @@ public:
    */
   void setPictureAdjustment(const PictureAdjustment& adjustment);
 
+  /// Draws the canvas in the quadrilateral of a keystone correction (see OutputKeystone).
+  void setKeystone(const OutputKeystone& keystone);
+
+  /// Shows or hides the guides of the keystone (see OutputPass::setKeystoneGuides()).
+  void setKeystoneGuides(bool shown, int markedCorner);
+
   /**
    * Draws the window again soon, as update() does, but also under Wayland, where Qt draws a
    * window only when the compositor asks for an image, and stops when it thinks the window is
@@ -154,6 +161,11 @@ private:
   bool _highPrecision = false;
   /// The adjustments of the picture of the canvas (see setPictureAdjustment()).
   PictureAdjustment _picture;
+  /// The keystone correction of the canvas (see setKeystone()).
+  OutputKeystone _keystone;
+  /// True while the guides of the keystone are shown, around the corner _markedCorner.
+  bool _keystoneGuides = false;
+  int _markedCorner = 0;
 
   /// Makes _outputPass when the precision or the picture needs it, frees it otherwise.
   void _updateOutputPass();

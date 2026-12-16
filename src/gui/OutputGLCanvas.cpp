@@ -96,6 +96,18 @@ void OutputGLCanvas::setPictureAdjustment(const PictureAdjustment& adjustment)
     canvasWindow()->setPictureAdjustment(adjustment);
 }
 
+void OutputGLCanvas::setKeystone(const OutputKeystone& keystone)
+{
+  if (canvasWindow())
+    canvasWindow()->setKeystone(keystone);
+}
+
+void OutputGLCanvas::setKeystoneGuides(bool shown, int markedCorner)
+{
+  if (canvasWindow())
+    canvasWindow()->setKeystoneGuides(shown, markedCorner);
+}
+
 void OutputGLCanvas::setOutputFrame(const QRectF& frame)
 {
   _outputFrame = frame;

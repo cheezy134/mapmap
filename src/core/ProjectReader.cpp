@@ -149,22 +149,26 @@ void ProjectReader::parseProjectSettings(const QJsonObject& project)
       qWarning() << "Ignoring unreadable project setting" << node->id() << project.value(node->id());
   }
 
-  // The picture of the output: an object of the settings that differ from their default.
-  const QJsonValue picture = project.value(QLatin1String(PictureAdjustment::GROUP));
-  SettingGroup* group = _manager.outputPictureSettings();
-  if (picture.isUndefined() || !group)
-    return;
-  if (!picture.isObject())
+  // The picture and the keystone of the output: each an object of the settings that differ
+  // from their default.
+  for (SettingGroup* group : _manager.storedSettingGroups())
   {
-    qWarning() << "Ignoring unreadable picture of the output" << picture;
-    return;
-  }
-  const QJsonObject adjustments = picture.toObject();
-  for (auto it = adjustments.constBegin(); it != adjustments.constEnd(); ++it)
-  {
-    Setting* setting = group->find(it.key());
-    if (!setting || !setting->info().isStored() || !setting->setValue(it.value().toVariant()))
-      qWarning() << "Ignoring unreadable picture setting" << it.key() << it.value();
+    const QJsonValue entry = project.value(group->id());
+    if (entry.isUndefined())
+      continue;
+    if (!entry.isObject())
+    {
+      qWarning() << "Ignoring unreadable project settings" << group->id() << entry;
+      continue;
+    }
+    const QJsonObject values = entry.toObject();
+    for (auto it = values.constBegin(); it != values.constEnd(); ++it)
+    {
+      Setting* setting = group->find(it.key());
+      if (!setting || !setting->info().isStored() || !setting->setValue(it.value().toVariant()))
+        qWarning() << "Ignoring unreadable project setting" << group->id() + QLatin1Char('/') + it.key()
+                   << it.value();
+    }
   }
 }
 

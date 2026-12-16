@@ -136,6 +136,33 @@ MappingManager::MappingManager()
   // The picture of the whole output, as a projector adjusts it: a group of its own, written
   // in project files under its id, only with the settings that differ from their default value.
   PictureAdjustment::declareSettings(_settings->addGroup(QLatin1String(PictureAdjustment::GROUP)));
+  // The keystone of the whole output, written the same way.
+  OutputKeystone::declareSettings(_settings->addGroup(QLatin1String(OutputKeystone::GROUP)));
+}
+
+OutputKeystone MappingManager::outputKeystone() const
+{
+  return OutputKeystone::fromSettings(outputKeystoneSettings());
+}
+
+void MappingManager::setOutputKeystone(const OutputKeystone& keystone)
+{
+  keystone.writeTo(outputKeystoneSettings());
+}
+
+SettingGroup* MappingManager::outputKeystoneSettings() const
+{
+  SettingNode* node = _settings->findNode(QLatin1String(OutputKeystone::GROUP));
+  return node && node->kind() == SettingNode::GroupKind ? static_cast<SettingGroup*>(node) : nullptr;
+}
+
+QList<SettingGroup*> MappingManager::storedSettingGroups() const
+{
+  QList<SettingGroup*> groups;
+  for (SettingGroup* group : { outputPictureSettings(), outputKeystoneSettings() })
+    if (group)
+      groups << group;
+  return groups;
 }
 
 PictureAdjustment MappingManager::outputPicture() const
@@ -362,8 +389,8 @@ void MappingManager::resetSettings()
   for (SettingNode* node : _settings->children())
     if (node->kind() == SettingNode::SettingKind)
       static_cast<Setting*>(node)->reset();
-  if (SettingGroup* picture = outputPictureSettings())
-    for (SettingNode* node : picture->children())
+  for (SettingGroup* group : storedSettingGroups())
+    for (SettingNode* node : group->children())
       if (node->kind() == SettingNode::SettingKind)
         static_cast<Setting*>(node)->reset();
 }
@@ -373,6 +400,8 @@ void MappingManager::settingValueChanged(const QString& path, const QVariant& va
   emit settingChanged(path, value);
   if (path.startsWith(QLatin1String(PictureAdjustment::GROUP) + QLatin1Char('/')))
     emit outputPictureChanged();
+  else if (path.startsWith(QLatin1String(OutputKeystone::GROUP) + QLatin1Char('/')))
+    emit outputKeystoneChanged();
 }
 
 QMap<uid, Layer::ptr> MappingManager::getSourceLayers(const Source::ptr source) const

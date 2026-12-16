@@ -8,6 +8,7 @@ HEADERS += $$PWD/AboutDialog.h \
     $$PWD/CanvasWindow.h \
     $$PWD/OutputPass.h \
     $$PWD/OutputPictureDialog.h \
+    $$PWD/OutputKeystoneDialog.h \
     $$PWD/ConsoleWindow.h \
     $$PWD/GuiForward.h \
     $$PWD/FreeShapeTool.h \
@@ -57,6 +58,7 @@ SOURCES += $$PWD/AboutDialog.cpp \
     $$PWD/CanvasWindow.cpp \
     $$PWD/OutputPass.cpp \
     $$PWD/OutputPictureDialog.cpp \
+    $$PWD/OutputKeystoneDialog.cpp \
     $$PWD/ConsoleWindow.cpp \
     $$PWD/FreeShapeTool.cpp \
     $$PWD/HandleModeKeys.cpp \

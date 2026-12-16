@@ -57,20 +57,21 @@ bool ProjectWriter::writeFile(QIODevice* device, const QString& projectDirectory
       project[setting->id()] = QJsonValue::fromVariant(setting->value());
   }
 
-  // The picture of the output, as an object of the settings that differ from their default.
-  if (const SettingGroup* picture = manager.outputPictureSettings())
+  // The picture and the keystone of the output, each an object of the settings that differ
+  // from their default, written only when there is one.
+  for (const SettingGroup* group : manager.storedSettingGroups())
   {
-    QJsonObject adjustments;
-    for (const SettingNode* node : picture->children())
+    QJsonObject values;
+    for (const SettingNode* node : group->children())
     {
       if (node->kind() != SettingNode::SettingKind)
         continue;
       const Setting* setting = static_cast<const Setting*>(node);
       if (setting->info().isStored() && setting->value() != setting->info().defaultValue())
-        adjustments[setting->id()] = QJsonValue::fromVariant(setting->value());
+        values[setting->id()] = QJsonValue::fromVariant(setting->value());
     }
-    if (!adjustments.isEmpty())
-      project[QLatin1String(PictureAdjustment::GROUP)] = adjustments;
+    if (!values.isEmpty())
+      project[group->id()] = values;
   }
 
   // Sources (formerly paints).

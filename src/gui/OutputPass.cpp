@@ -23,6 +23,8 @@
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions>
 #include <QOpenGLShaderProgram>
+#include <QGenericMatrix>
+#include <QVector2D>
 #include <algorithm>
 #include <cmath>
 
@@ -53,7 +55,10 @@ const char* const VERTEX_SHADER =
   "  gl_Position = vec4(corner, 0.0, 1.0);\n"
   "}\n";
 
-// The picture adjustments act on the colours as the window shows them, in the order of
+// The keystone first finds the point of the image drawn at each pixel of the window, through the
+// perspective of OutputKeystone::windowToImage(), black outside the image; while the keystone is
+// being set, a thin outline shows the edges of the image and a ring the corner chosen. The picture
+// adjustments then act on the colours as the window shows them, in the order of
 // PictureAdjustment. The dithering then adds to each pixel a noise of a triangular distribution,
 // from one step of the window below to one step above, the same at every image: it turns the
 // bands of a gradient into a grain too fine to see, without moving. Edge blending and
@@ -67,13 +72,39 @@ const char* const FRAGMENT_SHADER =
   "uniform float saturation;\n"
   "uniform vec3 gains;\n"
   "uniform float inverseGamma;\n"
+  "uniform bool keystone;\n"
+  "uniform mat3 windowToImage;\n"
+  "uniform bool guides;\n"
+  "uniform vec2 markedCorner;\n"
   "varying vec2 position;\n"
   "const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);\n"
   "float noise(vec2 pixel) {\n"
   "  return fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453);\n"
   "}\n"
+  "const vec3 OUTLINE = vec3(0.0, 1.0, 0.4);\n"
+  "const vec3 MARK = vec3(1.0, 0.85, 0.0);\n"
+  "const float OUTLINE_PIXELS = 2.0;\n"
+  "const float MARK_RADIUS = 18.0;\n"
+  "const float MARK_WIDTH = 3.0;\n"
   "void main() {\n"
-  "  vec3 color = texture2D(image, position).rgb;\n"
+  "  vec2 at = position;\n"
+  "  bool inside = true;\n"
+  "  float edgePixels = 1e6;\n"
+  "  if (keystone) {\n"
+  "    vec3 h = windowToImage * vec3(position.x, 1.0 - position.y, 1.0);\n"
+  "    vec2 s = h.xy / h.z;\n"
+  "    inside = h.z > 0.0 && all(greaterThanEqual(s, vec2(0.0))) && all(lessThanEqual(s, vec2(1.0)));\n"
+  "    vec2 toEdge = min(s, 1.0 - s) / max(fwidth(s), vec2(1e-6));\n"
+  "    edgePixels = min(toEdge.x, toEdge.y);\n"
+  "    at = vec2(s.x, 1.0 - s.y);\n"
+  "  }\n"
+  "  if (guides) {\n"
+  "    float ring = abs(distance(gl_FragCoord.xy, markedCorner) - MARK_RADIUS);\n"
+  "    if (ring < MARK_WIDTH) { gl_FragColor = vec4(MARK, 1.0); return; }\n"
+  "    if (inside && edgePixels < OUTLINE_PIXELS) { gl_FragColor = vec4(OUTLINE, 1.0); return; }\n"
+  "  }\n"
+  "  if (!inside) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }\n"
+  "  vec3 color = texture2D(image, at).rgb;\n"
   "  color = (color - 0.5) * contrast + 0.5 + brightness;\n"
   "  color = mix(vec3(dot(color, LUMA)), color, saturation);\n"
   "  color = clamp(color * gains, 0.0, 1.0);\n"
@@ -81,6 +112,17 @@ const char* const FRAGMENT_SHADER =
   "  float dither = noise(gl_FragCoord.xy) + noise(gl_FragCoord.xy + vec2(0.5, 0.25)) - 1.0;\n"
   "  gl_FragColor = vec4(clamp(color + dither / steps, 0.0, 1.0), 1.0);\n"
   "}\n";
+
+/// Returns the matrix of @a transform for a shader, which multiplies a column (x, y, 1).
+QMatrix3x3 matrixOf(const QTransform& transform)
+{
+  const float values[] = {
+    float(transform.m11()), float(transform.m21()), float(transform.m31()),
+    float(transform.m12()), float(transform.m22()), float(transform.m32()),
+    float(transform.m13()), float(transform.m23()), float(transform.m33()),
+  };
+  return QMatrix3x3(values);
+}
 
 /// Returns the format of the images, of half floats if @a floats, with @a samples per pixel.
 QOpenGLFramebufferObjectFormat imageFormat(bool floats, int samples, bool depthAndStencil)
@@ -192,8 +234,11 @@ void OutputPass::end(GLuint target, int bitsPerChannel)
 
   gl->glActiveTexture(GL_TEXTURE0);
   gl->glBindTexture(GL_TEXTURE_2D, _image->texture());
-  gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  // Pixel for pixel as it is; smoothed between pixels when the keystone moves them.
+  const bool keystone = !_keystone.isIdentity() && _keystone.isValid();
+  const GLint filter = keystone ? GL_LINEAR : GL_NEAREST;
+  gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+  gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 
   _program->bind();
   _program->setUniformValue("image", 0);
@@ -203,6 +248,13 @@ void OutputPass::end(GLuint target, int bitsPerChannel)
   _program->setUniformValue("saturation", float(_picture.saturation));
   _program->setUniformValue("gains", _picture.channelGains());
   _program->setUniformValue("inverseGamma", float(1.0 / std::max(_picture.gamma, MIN_GAMMA)));
+  _program->setUniformValue("keystone", keystone);
+  _program->setUniformValue("windowToImage", matrixOf(_keystone.windowToImage()));
+  _program->setUniformValue("guides", _guides);
+  // The corner chosen, in pixels of the window from its bottom left, as gl_FragCoord.
+  const QPointF marked = _keystone.corners[qBound(0, _markedCorner, int(OutputKeystone::CornerCount) - 1)];
+  _program->setUniformValue("markedCorner", QVector2D(float(marked.x() * pixels.width()),
+                                                      float((1.0 - marked.y()) * pixels.height())));
   const int corner = _program->attributeLocation("corner");
   // No buffer bound: the corners are read from memory.
   gl->glBindBuffer(GL_ARRAY_BUFFER, 0);

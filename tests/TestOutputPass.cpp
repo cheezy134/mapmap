@@ -14,6 +14,7 @@
 #include "TestOutputPass.h"
 
 #include "OutputPass.h"
+#include "OutputKeystone.h"
 
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
@@ -186,4 +187,31 @@ void TestOutputPass::adjustsThePicture()
   grey.saturation = 0.0;
   for (double value : drawLevel(level, 0, grey, highPrecision))
     QVERIFY2(std::abs(value - level * STEPS_8_BITS) <= MOST_PIXEL_ERROR, qPrintable(QString::number(value)));
+}
+
+void TestOutputPass::drawsTheKeystone()
+{
+  OffscreenContext context;
+  if (!context.ok)
+    QSKIP("No OpenGL context that draws into images of floats");
+  QOpenGLFunctions* gl = QOpenGLContext::currentContext()->functions();
+  QOpenGLFramebufferObject window(SIZE, SIZE);
+  OutputPass pass;
+  // The image in the right half of the window only.
+  OutputKeystone keystone;
+  keystone.corners = {{ QPointF(0.5, 0.0), QPointF(1.0, 0.0), QPointF(1.0, 1.0), QPointF(0.5, 1.0) }};
+  pass.setKeystone(keystone);
+  QVERIFY(pass.begin(QSize(SIZE, SIZE), 0));
+  gl->glClearColor(1, 1, 1, 1);
+  gl->glClear(GL_COLOR_BUFFER_BIT);
+  pass.end(window.handle(), WINDOW_BITS);
+  const QImage image = window.toImage(false);
+  pass.release();
+
+  const int WHITE_ENOUGH = 250;
+  const int BLACK_ENOUGH = 5;
+  const int quarter = SIZE / 4;
+  // Black left of the image, white in it, away from the edge.
+  QVERIFY2(qRed(image.pixel(quarter, SIZE / 2)) <= BLACK_ENOUGH, "left of the image");
+  QVERIFY2(qRed(image.pixel(3 * quarter, SIZE / 2)) >= WHITE_ENOUGH, "in the image");
 }
