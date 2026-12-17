@@ -49,6 +49,7 @@
 
 #include "PreferenceDialog.h"
 #include "OutputResolutionEditor.h"
+#include "ScreenCaptureDialog.h"
 #include "AboutDialog.h"
 #include "WelcomeDialog.h"
 #include "ProjectRecovery.h"
@@ -1875,6 +1876,26 @@ void MainWindow::importMedia()
   }
 }
 
+void MainWindow::captureScreenOrWindow()
+{
+  if (!ScreenCapture::isSupported())
+  {
+    QMessageBox::warning(this, tr("Screen capture unavailable"),
+                         tr("This build of MapMap cannot capture screens or windows: it needs Qt 6.6 or later."));
+    return;
+  }
+
+  QScreen* outputScreen = (outputWindow && outputWindow->isVisible()) ? outputWindow->screen() : nullptr;
+  ScreenCaptureDialog dialog(outputScreen, this);
+  if (dialog.exec() != QDialog::Accepted || dialog.uri().isEmpty())
+    return;
+
+  ScreenCapture* capture = new ScreenCapture(dialog.uri());
+  capture->setName(ScreenCapture::describe(dialog.uri()));
+  capture->setPosition(0, 0);
+  addNewSource(capture);
+}
+
 void MainWindow::openCameraDevice()
 {
 #if QT_VERSION >= 0x050300
@@ -3664,6 +3685,16 @@ void MainWindow::createActions()
   addAction(AddCameraAction);
   connect(AddCameraAction, &QAction::triggered, this, &MainWindow::openCameraDevice);
 
+  // Capture a screen or a window, such as a PowerPoint slide show.
+  captureScreenAction = new QAction(tr("Capture Screen or &Window…"), this);
+  captureScreenAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_W);
+  captureScreenAction->setIcon(QIcon(":/add-camera"));
+  captureScreenAction->setIconVisibleInMenu(false);
+  captureScreenAction->setToolTip(tr("Show a screen or the window of another application, such as a PowerPoint slide show…"));
+  captureScreenAction->setShortcutContext(Qt::ApplicationShortcut);
+  addAction(captureScreenAction);
+  connect(captureScreenAction, &QAction::triggered, this, &MainWindow::captureScreenOrWindow);
+
   // Add color.
   // Generators, chosen in a menu: in the toolbar, on the File menu.
   addGeneratorAction = new QAction(tr("Add &Generator"), this);
@@ -4411,7 +4442,7 @@ void MainWindow::createActions()
   // later is kept from the show by being put here, and nowhere else.
   editCommandsGroup = new QActionGroup(this);
   editCommandsGroup->setExclusionPolicy(QActionGroup::ExclusionPolicy::None);
-  for (QAction* action : { importMediaAction, AddCameraAction, addGeneratorAction,
+  for (QAction* action : { importMediaAction, AddCameraAction, captureScreenAction, addGeneratorAction,
                            _importLayerMediaAction, addMeshAction, addTriangleAction, addEllipseAction, addFreeShapeAction,
                            duplicateLayerAction, deleteLayerAction, deleteSourceAction,
                            layerRotate90CWAction, layerRotate90CCWAction, layerRotate180Action,
@@ -4454,6 +4485,7 @@ void MainWindow::createMenus()
   fileMenu->addSeparator();
   fileMenu->addAction(importMediaAction);
   fileMenu->addAction(AddCameraAction);
+  fileMenu->addAction(captureScreenAction);
   // The same menu opens from the generator button of the toolbar.
   addGeneratorMenu = new QMenu(tr("Add &Generator"), this);
   // One item per kind of generator in the registry, in the order they were registered.

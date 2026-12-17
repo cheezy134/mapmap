@@ -83,7 +83,7 @@ bool ProjectWriter::writeFile(QIODevice* device, const QString& projectDirectory
     entry->write(source);
     const Video* video = qobject_cast<const Video*>(entry.data());
     const Texture* media = qobject_cast<const Image*>(entry.data());
-    if (video && !video->isCamera())
+    if (video && !video->isLiveCapture())
       media = video;
     QString path = source.value(ProjectLabels::URI).toString();
     if (media && !projectDirectory.isEmpty() && !path.isEmpty())

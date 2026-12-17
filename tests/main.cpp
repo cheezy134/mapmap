@@ -40,6 +40,7 @@
 #include "TestFileVersion.h"
 #include "TestVideo.h"
 #include "TestCameraSource.h"
+#include "TestScreenCapture.h"
 #include "TestMappingManager.h"
 #include "TestProjectRoundTrip.h"
 #include "TestProjectTypes.h"
@@ -207,6 +208,10 @@ int main(int argc, char** argv)
   }
   {
     TestCameraSource test;
+    status |= runTests(&test, argc, argv);
+  }
+  {
+    TestScreenCapture test;
     status |= runTests(&test, argc, argv);
   }
   {

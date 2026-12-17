@@ -417,7 +417,7 @@ QJsonObject McpServer::handleToolsCall(const QJsonObject& params)
     if (source.isNull()) return textResult(QString("No source with id %1.").arg(id), true);
     if (!args.value("seconds").isDouble()) return textResult("Missing required number 'seconds'.", true);
     Video* video = qobject_cast<Video*>(source.data());
-    if (!video || video->isCamera())
+    if (!video || video->isLiveCapture())
       return textResult(QString("Source %1 is not a video file: it cannot be sought.").arg(id), true);
     if (!video->skip(args.value("seconds").toDouble()))
       return textResult(QString("Could not skip in source %1.").arg(id), true);

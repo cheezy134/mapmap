@@ -45,6 +45,7 @@ public:
   static const QString VIDEO;
   /// A camera.
   static const QString CAMERA;
+  static const QString SCREEN_CAPTURE;
   /// The image of another application, received through Syphon (macOS).
   static const QString SYPHON;
   /// A layer that shows a source on a shape.

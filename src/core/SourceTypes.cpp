@@ -56,6 +56,8 @@ void SourceTypeRegistry::_addBuiltinTypes()
                                           []() { return Source::tr("Video"); }));
   add(SourceTypeInfo::ofClass<Camera>(ProjectTypes::CAMERA, SourceTypeInfo::Video,
                                       []() { return Source::tr("Camera"); }));
+  add(SourceTypeInfo::ofClass<ScreenCapture>(ProjectTypes::SCREEN_CAPTURE, SourceTypeInfo::Video,
+                                             []() { return Source::tr("Screen Capture"); }));
   add(SourceTypeInfo::ofClass<mmp::Image>(ProjectTypes::IMAGE, SourceTypeInfo::Image,
                                           []() { return Source::tr("Image"); }));
 

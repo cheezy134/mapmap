@@ -27,6 +27,7 @@
 #include "VideoImpl.h"
 #include "VideoPlayerImpl.h"
 #include "CameraImpl.h"
+#include "ScreenCaptureImpl.h"
 #include "Effect.h"
 #include "EffectRenderer.h"
 #include "FrameCounter.h"
@@ -478,6 +479,9 @@ Video::Video(VideoType type, int id) : Texture(id),
     case VIDEO_WEBCAM:
       _impl = new CameraImpl();
       break;
+    case VIDEO_SCREEN:
+      _impl = new ScreenCaptureImpl();
+      break;
     case VIDEO_URI:
     default:
       _impl = new VideoPlayerImpl();
@@ -487,12 +491,28 @@ Video::Video(VideoType type, int id) : Texture(id),
   // Declared once _impl exists, before the setters below notify them.
   SettingGroup* root = settings();
 
-  root->addSetting(SettingInfo::filePath(ProjectLabels::URI, tr("Source"),
-                                         tr("Video files (%1);;All files (*)").arg(MM::VIDEO_FILES_FILTER))
-                   .description(tr("The video file, or the camera, shown by this source.")))
-      ->bind([this]() { return QVariant(getUri()); },
-             [this](const QVariant& value) { return setUri(value.toString()); });
+  if (type == VIDEO_SCREEN)
+  {
+    // A screen or a window, chosen among those open now; the one saved stays
+    // listed while it is closed.
+    root->addSetting(SettingInfo::choice(ProjectLabels::URI, tr("Capture"), {})
+                     .optionsProvider([this]() { return _captureOptions(); })
+                     .description(tr("The screen or the window shown by this source.")))
+        ->bind([this]() { return QVariant(getUri()); },
+               [this](const QVariant& value) { return setUri(value.toString()); });
+  }
+  else
+  {
+    root->addSetting(SettingInfo::filePath(ProjectLabels::URI, tr("Source"),
+                                           tr("Video files (%1);;All files (*)").arg(MM::VIDEO_FILES_FILTER))
+                     .description(tr("The video file, or the camera, shown by this source.")))
+        ->bind([this]() { return QVariant(getUri()); },
+               [this](const QVariant& value) { return setUri(value.toString()); });
+  }
 
+  // A captured screen or window plays at its own pace, without sound.
+  if (type != VIDEO_SCREEN)
+  {
   root->addSetting(SettingInfo::number("rate", tr("Speed"))
                    .defaultValue(DEFAULT_RATE)
                    .sliderRange(MIN_SLIDER_RATE, MAX_SLIDER_RATE)
@@ -510,9 +530,10 @@ Video::Video(VideoType type, int id) : Texture(id),
                    .description(tr("How loud the sound of the video plays.")))
       ->bind([this]() { return QVariant(getVolume()); },
              [this](const QVariant& value) { setVolume(value.toDouble()); return true; });
+  }
 
-  // A camera cannot be sought, has no length and no sound.
-  if (type != VIDEO_WEBCAM)
+  // A camera or a capture cannot be sought, has no length and no sound.
+  if (type == VIDEO_URI)
     _addPlaybackSettings();
 
   setRate(DEFAULT_RATE);
@@ -656,7 +677,7 @@ void Video::_addCueSettings()
 
 void Video::setCueStore(QSharedPointer<MediaCues> cues)
 {
-  if (!cues || isCamera())
+  if (!cues || isLiveCapture())
     return;
   disconnect(_cuesConnection);
   _cues = cues;
@@ -669,7 +690,7 @@ void Video::setCueStore(QSharedPointer<MediaCues> cues)
 
 bool Video::goToCue(int number)
 {
-  if (isCamera() || !MediaCues::isValidNumber(number))
+  if (isLiveCapture() || !MediaCues::isValidNumber(number))
     return false;
   if (!_cues->hasCue(_uri, number))
     return placeCueHere(number);
@@ -683,7 +704,7 @@ bool Video::goToCue(int number)
 bool Video::placeCueHere(int number)
 {
   // Where the video plays is not known before it is loaded.
-  if (isCamera() || _uri.isEmpty() || duration() <= 0.0)
+  if (isLiveCapture() || _uri.isEmpty() || duration() <= 0.0)
     return false;
   return _cues->placeCue(_uri, number, position());
 }
@@ -789,6 +810,26 @@ Camera::Camera(const QString deviceId, double rate, uid id):
 {
 }
 
+/* Implementation of the ScreenCapture class */
+ScreenCapture::ScreenCapture(int id) : Video(VIDEO_SCREEN, id)
+{
+}
+
+ScreenCapture::ScreenCapture(const QString uri, uid id):
+    Video(uri, VIDEO_SCREEN, DEFAULT_RATE, id)
+{
+}
+
+bool ScreenCapture::isSupported()
+{
+  return ScreenCaptureImpl::isSupported();
+}
+
+QString ScreenCapture::describe(const QString& uri)
+{
+  return ScreenCaptureImpl::describe(uri);
+}
+
 bool Camera::isCaptureDeviceId(const QString& uri)
 {
   if (uri.isEmpty())
@@ -879,6 +920,9 @@ GLenum Video::getBitsType() const
 
 void Video::setRate(double rate)
 {
+  // A captured screen or window plays at its own pace.
+  if (isScreenCapture())
+    return;
   if (rate != _impl->getRate())
   {
     _impl->setRate(rate);
@@ -893,6 +937,9 @@ double Video::getRate() const
 
 void Video::setVolume(double volume)
 {
+  // A captured screen or window has no sound.
+  if (isScreenCapture())
+    return;
   // The bounds are those of the setting.
   bool ok = false;
   const QVariant clean = settings()->find("volume")->sanitized(volume, &ok);
@@ -913,7 +960,7 @@ double Video::getVolume() const
 
 void Video::setMuted(bool muted)
 {
-  if (isCamera() || muted == _impl->isMuted())
+  if (isLiveCapture() || muted == _impl->isMuted())
     return;
   _impl->setMuted(muted);
   _emitPropertyChanged("muted");
@@ -936,17 +983,17 @@ double Video::playedVolume() const
 
 double Video::position() const
 {
-  return isCamera() ? 0.0 : double(_impl->position()) / MM::MILLISECONDS_PER_SECOND;
+  return isLiveCapture() ? 0.0 : double(_impl->position()) / MM::MILLISECONDS_PER_SECOND;
 }
 
 double Video::duration() const
 {
-  return isCamera() ? 0.0 : double(_impl->duration()) / MM::MILLISECONDS_PER_SECOND;
+  return isLiveCapture() ? 0.0 : double(_impl->duration()) / MM::MILLISECONDS_PER_SECOND;
 }
 
 bool Video::seek(double seconds)
 {
-  if (isCamera() || !qIsFinite(seconds))
+  if (isLiveCapture() || !qIsFinite(seconds))
     return false;
   if (!_impl->seekTo(qint64(qRound64(seconds * MM::MILLISECONDS_PER_SECOND))))
     return false;
@@ -995,13 +1042,17 @@ bool Video::setUri(const QString &uri)
     const int firstFrameMaxAttempts = FIRST_FRAME_TIMEOUT / THUMBNAIL_POLL_INTERVAL;
     const int thumbnailMaxAttempts  = ICON_TIMEOUT / THUMBNAIL_POLL_INTERVAL;
 
-    if (_videoType == VIDEO_WEBCAM)
+    if (isLiveCapture())
     {
       // No thumbnail to generate for a camera: just confirm the feed comes up.
+      // A window to capture may only open later, such as a slide show started
+      // once the project is open: wait longer for it.
+      const int maxAttempts = isScreenCapture() ? CAPTURE_FIRST_FRAME_TIMEOUT / THUMBNAIL_POLL_INTERVAL
+                                                : firstFrameMaxAttempts;
       _pollForBits([this]() {
         emit frameSizeKnown(getId(), getWidth(), getHeight());
         emit iconChanged(getId());
-      }, firstFrameMaxAttempts);
+      }, maxAttempts);
     }
     else
     {
@@ -1063,7 +1114,25 @@ void Video::_setFallbackIcon()
 
   _icon = provider.icon(QFileInfo(_uri));
   if (_icon.isNull())
-    _icon = (_videoType == VIDEO_WEBCAM) ? QIcon(":/add-camera") : QIcon(":/add-video");
+    _icon = (_videoType == VIDEO_URI) ? QIcon(":/add-video") : QIcon(":/add-camera");
+}
+
+QList<SettingOption> Video::_captureOptions() const
+{
+  QList<SettingOption> options;
+  bool hasCurrent = _uri.isEmpty();
+  const QString slideShow = ScreenCaptureImpl::windowUri(ScreenCaptureImpl::POWERPOINT_SLIDE_SHOW);
+  options.append({ slideShow, ScreenCaptureImpl::describe(slideShow),
+                   tr("Whichever PowerPoint slide show is running, as soon as it starts.") });
+  hasCurrent |= (_uri == slideShow);
+  for (const ScreenCaptureImpl::Target& target : ScreenCaptureImpl::availableTargets())
+  {
+    options.append({ target.uri, target.label });
+    hasCurrent |= (_uri == target.uri);
+  }
+  if (!hasCurrent)
+    options.prepend({ _uri, tr("%1 (not open)").arg(ScreenCaptureImpl::describe(_uri)) });
+  return options;
 }
 
 void Video::_pollForBits(std::function<void()> onReady, int attemptsLeft)

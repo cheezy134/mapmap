@@ -55,7 +55,9 @@ namespace mmp {
 
 typedef enum {
   VIDEO_URI,
-  VIDEO_WEBCAM
+  VIDEO_WEBCAM,
+  /// A monitor or a window captured live (see ScreenCapture).
+  VIDEO_SCREEN
 } VideoType;
 
 /**
@@ -433,6 +435,10 @@ public:
   // mis-crop, not just a missing thumbnail.
   static const int FIRST_FRAME_TIMEOUT = 15000;
 
+  // How long a screen capture waits for its first frame (in ms): the window it
+  // captures may be opened well after the source, such as a slide show.
+  static const int CAPTURE_FIRST_FRAME_TIMEOUT = 600000;
+
   // How often to re-check for a decoded frame while polling (in ms).
   static const int THUMBNAIL_POLL_INTERVAL = 50;
 
@@ -471,6 +477,14 @@ public:
 
   /// Returns true if this source reads a live capture device, not a file.
   bool isCamera() const { return _videoType == VIDEO_WEBCAM; }
+
+  /// Returns true if this source shows a live image, from a camera or a captured
+  /// screen or window, rather than a file: it has no length, no cues and cannot
+  /// be sought.
+  bool isLiveCapture() const { return _videoType != VIDEO_URI; }
+
+  /// Returns true if this source captures a monitor or a window.
+  bool isScreenCapture() const { return _videoType == VIDEO_SCREEN; }
 
   virtual int getWidth() const;
   virtual int getHeight() const;
@@ -587,6 +601,9 @@ protected:
   /// Pauses playback.
   virtual void _doPause();
 
+  // Returns the screens and windows a screen capture can show, for its "uri" setting.
+  QList<SettingOption> _captureOptions() const;
+
   // Sets a generic fallback icon (file icon, or a generic video/camera icon).
   void _setFallbackIcon();
 
@@ -668,6 +685,39 @@ public:
    * @return True if it equals the ID of one of the system's video inputs.
    */
   static bool isCaptureDeviceId(const QString& uri);
+};
+
+/**
+ * Source that is a Texture captured live from a monitor or from the window of
+ * another application, such as a PowerPoint slide show: whatever that window
+ * shows is mapped like a video, and follows it as the slides are changed.
+ *
+ * Its URI is "screen:<name>" or "window:<title>" (see ScreenCaptureImpl). What
+ * it names need not be open: the capture starts once it appears.
+ */
+class ScreenCapture : public Video
+{
+  Q_OBJECT
+
+public:
+  /// Creates a capture source that captures nothing yet (used by ProjectReader).
+  Q_INVOKABLE ScreenCapture(int id=NULL_UID);
+  /// Returns its type in project files.
+  QString typeName() const override { return ProjectTypes::SCREEN_CAPTURE; }
+
+  /**
+   * Creates a capture source and starts capturing.
+   *
+   * @param uri What to capture: "screen:<name>" or "window:<title>".
+   * @param id Unique ID of the source.
+   */
+  ScreenCapture(const QString uri, uid id=NULL_UID);
+
+  /// Returns true if this build of MapMap can capture screens and windows.
+  static bool isSupported();
+
+  /// Returns a translated text that names what a URI captures.
+  static QString describe(const QString& uri);
 };
 
 }

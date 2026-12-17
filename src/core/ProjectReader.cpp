@@ -397,7 +397,8 @@ Source::ptr ProjectReader::parseSource(QJsonObject obj, bool legacyPaths)
 
     qDebug() << "Created new instance with id: " << source->getId();
     const bool isImage = qobject_cast<Image*>(source.data()) != nullptr;
-    const bool isVideoFile = qobject_cast<Video*>(source.data()) && !qobject_cast<Camera*>(source.data());
+    const Video* video = qobject_cast<Video*>(source.data());
+    const bool isVideoFile = video && !video->isLiveCapture();
     QString path = obj.value(ProjectLabels::URI).toString();
     if ((isImage || isVideoFile) && !path.isEmpty())
     {

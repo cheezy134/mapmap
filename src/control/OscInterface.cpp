@@ -321,7 +321,7 @@ bool OscInterface::applyAction(MainWindow &main_window, const OscAction& action)
       {
         // Only a video file can be sought; other sources are skipped.
         Video* video = qobject_cast<Video*>(source.data());
-        if (!video || video->isCamera())
+        if (!video || video->isLiveCapture())
           break;
         const double seconds = action.value.toDouble();
         handled |= (action.type == OscAction::SourceSeek) ? video->seek(seconds) : video->skip(seconds);

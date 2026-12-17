@@ -124,6 +124,8 @@ private slots:
   bool saveAs();
   void importMedia();
   void openCameraDevice();
+  /// Adds a source that captures a screen or a window, chosen in a dialog.
+  void captureScreenOrWindow();
   /// Adds a source of a type of the SourceTypeRegistry, with its default settings.
   uid addSourceOfType(const QString& typeId);
   void addSyphon();
@@ -1003,6 +1005,7 @@ private:
   QAction *openAction;
   QAction *importMediaAction;
   QAction *AddCameraAction;
+  QAction *captureScreenAction;
   QAction *addGeneratorAction;
   QAction *addSyphonAction;
   QAction *saveAction;

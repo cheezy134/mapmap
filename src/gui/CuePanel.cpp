@@ -289,7 +289,7 @@ CuePanel::CuePanel(QWidget* parent)
 void CuePanel::setSource(Source* source)
 {
   Video* video = qobject_cast<Video*>(source);
-  if (video && (video->isCamera() || !video->cueStore()))
+  if (video && (video->isLiveCapture() || !video->cueStore()))
     video = nullptr;
 
   if (video != _video || !video) {
